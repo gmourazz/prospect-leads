@@ -27,12 +27,12 @@ export function useEnqueueWhatsApp() {
       queryClient.invalidateQueries({ queryKey: ['leads'] })
 
       const skipped = Object.entries(result.skipped)
+      const detail = skipped
+        .map(([reason, count]) => `${count} ${SKIP_REASONS[reason] ?? reason}`)
+        .join(', ')
       if (result.queued === 0) {
-        toast.error('Nenhum lead entrou na fila.')
+        toast.error('Nenhum lead entrou na fila.', detail ? { description: `Motivo: ${detail}.` } : undefined)
       } else if (skipped.length > 0) {
-        const detail = skipped
-          .map(([reason, count]) => `${count} ${SKIP_REASONS[reason] ?? reason}`)
-          .join(', ')
         toast.success(`${result.queued} na fila`, { description: `Fora: ${detail}.` })
       } else {
         toast.success(`${result.queued} lead(s) na fila do WhatsApp`)
