@@ -194,6 +194,19 @@ type VersionDetail struct {
 	Variables []string
 }
 
+// VersionChannel is the channel ("email" | "whatsapp") of the template a
+// version belongs to.
+func (r *TemplateRepo) VersionChannel(ctx context.Context, versionID uuid.UUID) (string, error) {
+	var channel string
+	if err := r.DB(ctx).QueryRow(ctx, `
+		SELECT t.channel FROM message_template_versions v
+		  JOIN message_templates t ON t.id = v.template_id
+		 WHERE v.id = $1`, versionID).Scan(&channel); err != nil {
+		return "", TranslateError(err)
+	}
+	return channel, nil
+}
+
 func (r *TemplateRepo) VersionDetails(ctx context.Context, versionID uuid.UUID) (VersionDetail, error) {
 	var d VersionDetail
 	if err := r.DB(ctx).QueryRow(ctx, `

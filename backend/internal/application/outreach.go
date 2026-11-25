@@ -68,9 +68,20 @@ func (s *OutreachService) CreateCampaign(ctx context.Context, cmd CreateCampaign
 	if cmd.BatchSize <= 0 || cmd.BatchSize > 50 {
 		cmd.BatchSize = 10
 	}
+	// Campaigns only ever send email. A WhatsApp template here would pick
+	// leads by email and mail them a chat message; the automated WhatsApp
+	// queue is the bulk path for that channel.
+	channel, err := s.templates.VersionChannel(ctx, cmd.TemplateVersionID)
+	if err != nil {
+		return domain.Campaign{}, err
+	}
+	if channel != "email" {
+		return domain.Campaign{}, domain.Validation(
+			"campanha só envia email — para WhatsApp em massa, selecione os leads e use \"Enviar automático\"")
+	}
 
 	var campaignID uuid.UUID
-	err := s.store.WithTx(ctx, func(ctx context.Context) error {
+	err = s.store.WithTx(ctx, func(ctx context.Context) error {
 		id, err := s.repo.CreateCampaign(ctx, cmd.Name, cmd.TemplateVersionID,
 			cmd.Filters.SegmentID, cmd.FiltersRaw, cmd.BatchSize, cmd.UserID)
 		if err != nil {

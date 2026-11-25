@@ -87,7 +87,8 @@ export function CreateCampaignDialog({
             <Select value={templateVersionId} onValueChange={setTemplateVersionId}>
               <SelectTrigger><SelectValue placeholder="Selecione um template" /></SelectTrigger>
               <SelectContent>
-                {templates?.data.map((t: Template) => (
+                {/* Campanha só envia email; WhatsApp em massa é pelo "Enviar automático". */}
+                {templates?.data.filter((t: Template) => t.channel === 'email').map((t: Template) => (
                   <SelectItem key={t.id} value={t.version_id ?? ''}>{t.name}</SelectItem>
                 ))}
               </SelectContent>
