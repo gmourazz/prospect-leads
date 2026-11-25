@@ -11,7 +11,30 @@ não existe configuração que elimine esse risco, só medidas que o reduzem.
 
 Use um número que você pode perder sem prejuízo, e comece devagar.
 
-## Como rodar
+## Produção: Fly
+
+Em produção o bridge roda 24h no Fly, como app próprio (`prospect-whatsapp-bridge`,
+região `gru`), e o pareamento é feito pelo site: **Fila do WhatsApp › Bridge**.
+O pareamento e a confirmação pendente ficam no volume `bridge_data` (`/data`),
+então sobrevivem a deploy e reinício.
+
+Primeira vez (uma vez só):
+
+```bash
+fly apps create prospect-whatsapp-bridge
+fly volumes create bridge_data -a prospect-whatsapp-bridge -r gru -s 1
+fly secrets set -a prospect-whatsapp-bridge API_EMAIL=... API_PASSWORD=... --stage
+fly deploy            # dentro de whatsapp-bridge/
+```
+
+Depois disso o GitHub Actions republica sozinho quando algo em `whatsapp-bridge/`
+muda (secret `FLY_BRIDGE_API_TOKEN`). Logs: `fly logs -a prospect-whatsapp-bridge`.
+
+**Nunca rode o bridge local junto com o do Fly**: é a mesma conta de WhatsApp,
+e as duas sessões se derrubam. Pra testar local, pare o do Fly antes
+(`fly scale count 0 -a prospect-whatsapp-bridge`) e volte depois (`count 1`).
+
+## Rodar local
 
 ```bash
 cd whatsapp-bridge
@@ -44,7 +67,11 @@ dele (primeira vez, ou depois de desconectar o aparelho pelo celular). Nesse
 caso o bridge apaga `auth/` sozinho e pede um QR novo; a fila continua
 pausada até você retomar.
 
-## Por que roda aqui e não no servidor
+## Local x servidor
+
+O bridge nasceu pra rodar na máquina da dona, pelo motivo abaixo. Desde
+2026-11-25 roda no Fly por escolha explícita (QR e envio sem depender do PC
+ligado), aceitando esse sinal a mais.
 
 Uma sessão de WhatsApp Web aberta a partir de um datacenter (Fly, AWS, etc.)
 é por si só um sinal de automação, porque nenhum usuário real acessa o

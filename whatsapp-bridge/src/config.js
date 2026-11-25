@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-// A three-line .env reader instead of a dependency: this process has exactly
-// four settings and runs on one machine.
+// A three-line .env reader instead of a dependency: this process has a
+// handful of settings. On Fly they come from the environment and secrets
+// instead, and a missing .env is fine.
 function loadDotenv() {
   let raw
   try {
@@ -37,5 +38,7 @@ export const config = {
   email: required('API_EMAIL'),
   password: required('API_PASSWORD'),
   authDir: resolve(ROOT, process.env.AUTH_DIR ?? 'auth'),
-  outboxFile: resolve(ROOT, 'pending-report.json'),
+  // Must live on persistent storage: losing it means a delivered message can
+  // be requeued and sent twice. On Fly it points into the mounted volume.
+  outboxFile: resolve(ROOT, process.env.OUTBOX_FILE ?? 'pending-report.json'),
 }

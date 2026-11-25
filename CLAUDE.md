@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **backend/** — Go 1.26, ports & adapters, PostgreSQL via pgx (sem ORM)
 - **frontend/** — React SPA, feature-sliced, Vite + TypeScript
-- **whatsapp-bridge/** — Node.js, sessão local de WhatsApp Web (Baileys), roda na máquina do usuário, nunca em servidor
+- **whatsapp-bridge/** — Node.js, sessão de WhatsApp Web (Baileys); em produção roda no Fly como app próprio (`prospect-whatsapp-bridge`), localmente com `npm start`
 
 Documento de arquitetura completo (modelo de domínio, DDL, fluxos, contratos de API): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Ele descreve a fase de design original (email como único canal); o código avançou além disso — trate o código como fonte da verdade quando divergir, e o doc como o porquê das decisões de modelagem que ainda valem (contact_points imortal, defesa em profundidade, etc.).
 
@@ -46,7 +46,7 @@ npm install
 cp .env.example .env    # API_URL do backend + API_EMAIL/API_PASSWORD (mesmo login do site)
 npm start                # primeira vez mostra QR code no terminal pra parear
 ```
-Precisa ficar com o terminal aberto pra o envio automático de WhatsApp funcionar — é o processo que pergunta ao backend "posso enviar algo?" e recebe uma mensagem por vez ou "ainda não". Ver `whatsapp-bridge/README.md` para o modelo de risco e as camadas de ritmo.
+É o processo que pergunta ao backend "posso enviar algo?" e recebe uma mensagem por vez ou "ainda não". Em produção roda 24h no Fly (`whatsapp-bridge/fly.toml`, app `prospect-whatsapp-bridge`, região `gru`): pareamento em `/data/auth` e confirmação pendente em `/data/pending-report.json`, ambos no volume `bridge_data`; `API_EMAIL`/`API_PASSWORD` são secrets do Fly. **Nunca rodar o bridge local e o do Fly ao mesmo tempo** — é a mesma conta de WhatsApp e as duas sessões se derrubam. Ver `whatsapp-bridge/README.md` para o modelo de risco e as camadas de ritmo.
 
 ## Deploy (produção)
 
@@ -90,11 +90,11 @@ A garantia é **por canal**: email e WhatsApp podem ter cada um sua própria ten
 Ver seção 2.2, 4.7 e 10 de `docs/ARCHITECTURE.md` para o fluxo completo de campanha/lote/dispatch (a garantia descrita lá vale igual pro WhatsApp automatizado, só que "reserva" virou "claim" puxado pelo bridge).
 
 ### WhatsApp automatizado (`whatsapp-bridge/` + `application/whatsapp_agent.go`)
-O bridge é deliberadamente burro: só pergunta "posso enviar algo?" (`POST /whatsapp/agent/claim`) e reporta o resultado (`POST /whatsapp/agent/result`). Toda regra de ritmo — intervalo aleatório entre mensagens, teto diário, janela de dias/horário, pausa longa a cada N mensagens — vive no Go, persistida em `app_settings` (`wa_*`) e `whatsapp_agent_state` (singleton, `id=1`), nunca em memória do processo Node. Agente começa **pausado**; reiniciar o bridge não reseta cooldown. Roda na máquina do usuário por design (sessão de WhatsApp Web saindo de datacenter é sinal de automação); o caminho manual antigo (abrir chat com mensagem pronta, confirmar "enviei") continua existindo como fallback quando o bridge não está rodando.
+O bridge é deliberadamente burro: só pergunta "posso enviar algo?" (`POST /whatsapp/agent/claim`) e reporta o resultado (`POST /whatsapp/agent/result`). Toda regra de ritmo — intervalo aleatório entre mensagens, teto diário, janela de dias/horário, pausa longa a cada N mensagens — vive no Go, persistida em `app_settings` (`wa_*`) e `whatsapp_agent_state` (singleton, `id=1`), nunca em memória do processo Node. Agente começa **pausado**; reiniciar o bridge não reseta cooldown. Foi desenhado pra rodar na máquina do usuário (sessão de WhatsApp Web saindo de datacenter é sinal de automação), mas em 2026-11-25 passou a rodar no Fly por escolha explícita da dona, pra o QR e o envio funcionarem sem PC ligado — o custo é esse sinal a mais, aceito; o caminho manual antigo (abrir chat com mensagem pronta, confirmar "enviei") continua existindo como fallback quando o bridge não está rodando.
 
 Templates de WhatsApp suportam spintax (`{opção1|opção2}`) pro texto variar entre envios — só nesse canal, email não usa.
 
-Confirmação de envio pendente (saiu do bridge mas não chegou ao backend) fica em `whatsapp-bridge/pending-report.json` e é reenviada no próximo `npm start` — nunca apagar esse arquivo manualmente, é ele que impede reenvio duplicado no reboot do bridge.
+Confirmação de envio pendente (saiu do bridge mas não chegou ao backend) fica em `pending-report.json` (`OUTBOX_FILE`; no Fly, dentro do volume) e é reenviada no próximo start — nunca apagar esse arquivo manualmente, é ele que impede reenvio duplicado no reboot do bridge.
 
 ### Frontend — feature-sliced (`frontend/src/`)
 ```

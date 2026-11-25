@@ -2,7 +2,8 @@ name: Deploy
 
 # Push no main publica backend (Fly) e frontend (Netlify), nessa ordem: a
 # migration nova roda no boot do backend, então o frontend só sobe depois que
-# ele estiver de pé. Se o portão de qualidade falhar, nada é publicado.
+# ele estiver de pé. O bridge do WhatsApp (Fly) sobe em paralelo, só quando o
+# código dele muda. Se o portão de qualidade falhar, nada é publicado.
 on:
   push:
     branches: [main]
@@ -72,3 +73,28 @@ jobs:
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: 188431d0-6124-4fc7-b64e-bf58254b332f
+
+  # O bridge só é republicado quando o código dele muda: cada deploy derruba e
+  # reabre a sessão do WhatsApp, e reconexão à toa é ruído que não precisamos.
+  deploy-bridge:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mudou algo no bridge?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] \
+            || git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" | grep -q '^whatsapp-bridge/'; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.changed.outputs.deploy == 'true'
+      - name: flyctl deploy
+        if: steps.changed.outputs.deploy == 'true'
+        working-directory: whatsapp-bridge
+        run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_BRIDGE_API_TOKEN }}

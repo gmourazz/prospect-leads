@@ -1,0 +1,32 @@
+app = "prospect-whatsapp-bridge"
+primary_region = "gru"
+
+[build]
+
+# Worker sem HTTP: só faz conexões de saída (WhatsApp e backend), então não
+# tem [http_service] e a máquina nunca é desligada por falta de tráfego.
+
+[env]
+  API_URL = "https://prospect-backend.fly.dev/api/v1"
+  # Pareamento e confirmação pendente ficam no volume: sem isso todo deploy
+  # pediria QR de novo e uma confirmação perdida poderia reenviar mensagem.
+  AUTH_DIR = "/data/auth"
+  OUTBOX_FILE = "/data/pending-report.json"
+
+# API_EMAIL e API_PASSWORD vão como secret:
+#   fly secrets set -a prospect-whatsapp-bridge API_EMAIL=... API_PASSWORD=...
+
+[[mounts]]
+  source = "bridge_data"
+  destination = "/data"
+
+[[restart]]
+  # Só reinicia se cair com erro. O bridge sai com código 0 de propósito
+  # quando o WhatsApp bloqueia o número ou outra sessão assume, e reiniciar
+  # em loop nesse caso é justamente o que não pode acontecer.
+  policy = "on-failure"
+  retries = 10
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
