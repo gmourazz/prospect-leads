@@ -70,6 +70,10 @@ type AgentJob struct {
 	PhoneE164    string    `json:"phone_e164"`
 	CompanyName  string    `json:"company_name"`
 	RenderedBody string    `json:"rendered_body"`
+	// Parts is the message as chat bubbles, in order: the text split around
+	// each {{imagem_N}}, with the image in between. Image URLs are relative
+	// to the API host (/uploads/...).
+	Parts []outreach.MessagePart `json:"parts"`
 }
 
 // ClaimOutcome is the bridge's entire instruction set: send this, or sleep
@@ -141,7 +145,7 @@ func (s *WhatsAppAgentService) Claim(ctx context.Context) (ClaimOutcome, error) 
 		return wait(waitEmptyQueue, "fila vazia"), nil
 	}
 
-	body, err := s.render(ctx, *job)
+	body, parts, err := s.render(ctx, *job)
 	if err != nil {
 		// The message was already claimed, so it cannot be left in 'sending'
 		// with no one working on it.
@@ -164,16 +168,17 @@ func (s *WhatsAppAgentService) Claim(ctx context.Context) (ClaimOutcome, error) 
 		PhoneE164:    job.PhoneE164,
 		CompanyName:  job.CompanyName,
 		RenderedBody: body,
+		Parts:        parts,
 	}}, nil
 }
 
 // render resolves the template at send time rather than at queue time, so
 // {{saudacao}} matches the hour the message actually goes out and the spintax
 // draw is different for every recipient.
-func (s *WhatsAppAgentService) render(ctx context.Context, job postgres.Job) (string, error) {
+func (s *WhatsAppAgentService) render(ctx context.Context, job postgres.Job) (string, []outreach.MessagePart, error) {
 	details, err := s.templates.VersionDetails(ctx, job.TemplateVersionID)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	segment, city, state := "", "", ""
 	if job.SegmentName != nil {
@@ -186,7 +191,13 @@ func (s *WhatsAppAgentService) render(ctx context.Context, job postgres.Job) (st
 		state = *job.State
 	}
 	vars := outreach.BuildVars(job.CompanyName, segment, city, state)
-	return outreach.Spin(outreach.Render(details.Body, vars)), nil
+	body := outreach.Spin(outreach.Render(details.Body, vars))
+
+	imageURLs := make([]string, len(details.Images))
+	for i, img := range details.Images {
+		imageURLs[i] = img.URL
+	}
+	return body, outreach.SplitParts(body, imageURLs), nil
 }
 
 // ReportResult closes one attempt and sets the clock for the next one.

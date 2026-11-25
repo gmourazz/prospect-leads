@@ -67,11 +67,14 @@ async function main() {
       continue
     }
 
-    const { dispatch_id: dispatchId, phone_e164: phone, company_name: company, rendered_body: body } = outcome.job
+    const { dispatch_id: dispatchId, phone_e164: phone, company_name: company, rendered_body: body, parts } = outcome.job
     console.log(`[envio] ${company} (${phone})`)
 
     try {
-      const providerMessageId = await session.send(phone, body)
+      // A backend older than message parts only sends the body: treat it as
+      // a single text bubble.
+      const bubbles = parts?.length ? parts : [{ type: 'text', text: body }]
+      const providerMessageId = await session.send(phone, bubbles)
       await report({
         dispatch_id: dispatchId,
         delivered: true,

@@ -190,3 +190,46 @@ func WhatsAppLink(phoneE164, body string) string {
 	digits := strings.TrimPrefix(phoneE164, "+")
 	return "https://wa.me/" + digits + "?text=" + url.QueryEscape(body)
 }
+
+// MessagePart is one bubble of a chat message: either text or an image.
+// Email inlines images into one HTML body; WhatsApp has no such thing, so a
+// template with images goes out as a short sequence of messages instead.
+type MessagePart struct {
+	Type string `json:"type"` // "text" | "image"
+	Text string `json:"text,omitempty"`
+	URL  string `json:"url,omitempty"`
+}
+
+// SplitParts turns a rendered body into chat bubbles, in reading order.
+// Each {{imagem_N}} becomes the Nth image (1-based) at exactly that spot,
+// and the text around it becomes the bubbles before and after. A body with
+// no image token keeps every image, sent after the text. Tokens pointing at
+// an image that does not exist are dropped rather than sent as literal text.
+func SplitParts(body string, imageURLs []string) []MessagePart {
+	parts := []MessagePart{}
+	addText := func(s string) {
+		if s = strings.TrimSpace(s); s != "" {
+			parts = append(parts, MessagePart{Type: "text", Text: s})
+		}
+	}
+
+	if !HasImageTokens(body) {
+		addText(body)
+		for _, u := range imageURLs {
+			parts = append(parts, MessagePart{Type: "image", URL: u})
+		}
+		return parts
+	}
+
+	last := 0
+	for _, m := range imageTokenPattern.FindAllStringSubmatchIndex(body, -1) {
+		addText(body[last:m[0]])
+		last = m[1]
+		n, err := strconv.Atoi(body[m[2]:m[3]])
+		if err == nil && n >= 1 && n <= len(imageURLs) {
+			parts = append(parts, MessagePart{Type: "image", URL: imageURLs[n-1]})
+		}
+	}
+	addText(body[last:])
+	return parts
+}

@@ -63,3 +63,49 @@ func TestSpin_LeavesTemplateTokensAlone(t *testing.T) {
 		t.Errorf("Spin rewrote template tokens: %q", got)
 	}
 }
+
+func TestSplitParts(t *testing.T) {
+	imgs := []string{"/uploads/a.png", "/uploads/b.png"}
+
+	t.Run("token places the image between texts", func(t *testing.T) {
+		got := SplitParts("Oi!\n\nOlha 👇\n\n{{imagem_1}}\n\nPosso te mostrar?", imgs)
+		want := []MessagePart{
+			{Type: "text", Text: "Oi!\n\nOlha 👇"},
+			{Type: "image", URL: "/uploads/a.png"},
+			{Type: "text", Text: "Posso te mostrar?"},
+		}
+		assertParts(t, got, want)
+	})
+
+	t.Run("no token sends all images after the text", func(t *testing.T) {
+		got := SplitParts("Oi!", imgs)
+		want := []MessagePart{
+			{Type: "text", Text: "Oi!"},
+			{Type: "image", URL: "/uploads/a.png"},
+			{Type: "image", URL: "/uploads/b.png"},
+		}
+		assertParts(t, got, want)
+	})
+
+	t.Run("token for a missing image is dropped, never sent as text", func(t *testing.T) {
+		got := SplitParts("Oi! {{imagem_3}} tchau", imgs)
+		want := []MessagePart{{Type: "text", Text: "Oi!"}, {Type: "text", Text: "tchau"}}
+		assertParts(t, got, want)
+	})
+
+	t.Run("text only", func(t *testing.T) {
+		assertParts(t, SplitParts("Oi!", nil), []MessagePart{{Type: "text", Text: "Oi!"}})
+	})
+}
+
+func assertParts(t *testing.T, got, want []MessagePart) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("got %d parts %+v, want %d %+v", len(got), got, len(want), want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("part %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}

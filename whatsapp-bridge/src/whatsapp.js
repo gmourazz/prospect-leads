@@ -117,12 +117,21 @@ export function createSession({ onState }) {
     isStopped: () => stopped,
 
     /**
-     * Sends one message, with the announce-then-type choreography a real
-     * client produces. Resolves to the provider message id; throws a tagged
-     * error the caller maps onto a failure code.
+     * Sends one message — a short sequence of text and image bubbles — with
+     * the announce-then-type choreography a real client produces. Resolves to
+     * the provider id of the first bubble; throws a tagged error the caller
+     * maps onto a failure code.
      */
-    async send(phoneE164, text) {
+    async send(phoneE164, parts) {
       const digits = phoneE164.replace(/\D/g, '')
+
+      // Images are downloaded before anything goes out, so a broken image
+      // fails the whole message cleanly instead of leaving half of it sent.
+      const bubbles = await Promise.all(
+        parts.map(async (part) =>
+          part.type === 'image' ? { ...part, buffer: await downloadImage(part.url) } : part,
+        ),
+      )
 
       // Asking WhatsApp whether a number exists is also the only reliable way
       // to get its canonical JID. Brazilian mobiles are registered with or
@@ -139,15 +148,46 @@ export function createSession({ onState }) {
       await sock.presenceSubscribe(jid)
       await sleep(readingPause())
 
-      await sock.sendPresenceUpdate('composing', jid)
-      await sleep(typingDuration(text))
-      await sock.sendPresenceUpdate('paused', jid)
-      await sleep(randomBetween(200, 700))
-
-      const sent = await sock.sendMessage(jid, { text })
-      return sent?.key?.id ?? ''
+      let firstId = ''
+      for (const [i, bubble] of bubbles.entries()) {
+        try {
+          if (i > 0) await sleep(randomBetween(900, 2200))
+          let sent
+          if (bubble.type === 'image') {
+            // Picking a file from the gallery takes a moment; no typing shown.
+            await sleep(randomBetween(1500, 3500))
+            sent = await sock.sendMessage(jid, { image: bubble.buffer })
+          } else {
+            await sock.sendPresenceUpdate('composing', jid)
+            await sleep(typingDuration(bubble.text))
+            await sock.sendPresenceUpdate('paused', jid)
+            await sleep(randomBetween(200, 700))
+            sent = await sock.sendMessage(jid, { text: bubble.text })
+          }
+          if (i === 0) firstId = sent?.key?.id ?? ''
+        } catch (error) {
+          // Nothing went out yet: an ordinary failure. Once the first bubble
+          // landed, though, the business already got the message — report it
+          // as delivered so it is never queued again, unless the session
+          // itself died, which must still reach the backend's kill switch.
+          const code = classifyError(error)
+          if (i === 0 || code === 'logged_out' || code === 'blocked') throw error
+          console.warn(`[envio] parte ${i + 1}/${bubbles.length} falhou, resto descartado: ${String(error)}`)
+          break
+        }
+      }
+      return firstId
     },
   }
+}
+
+// Template images are served by the backend at /uploads/..., a path relative
+// to the API host.
+async function downloadImage(path) {
+  const url = new URL(path, config.apiUrl)
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`imagem ${url.pathname} indisponivel (${response.status})`)
+  return Buffer.from(await response.arrayBuffer())
 }
 
 // Maps whatever went wrong onto the small vocabulary the backend understands.
