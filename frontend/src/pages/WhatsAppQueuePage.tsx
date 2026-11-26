@@ -139,6 +139,11 @@ export function WhatsAppQueuePage() {
                   {formatNumber(counts.sent_today)} de {rules.wa_daily_limit} enviadas hoje ·{' '}
                   {formatNumber(counts.failed)} falha(s)
                 </p>
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  <strong className="font-semibold text-foreground">{formatNumber(counts.replied)}</strong>{' '}
+                  responderam de {formatNumber(counts.sent_total)} enviadas
+                  {counts.sent_total > 0 && ` (${Math.round((counts.replied / counts.sent_total) * 100)}%)`}
+                </p>
                 {!state.paused && (
                   <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
                     <Clock className="size-3.5" />
@@ -194,7 +199,14 @@ export function WhatsAppQueuePage() {
                     <li key={item.dispatch_id} className="flex items-start gap-3 py-2.5">
                       <StatusIcon status={item.status} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium">{item.company_name}</p>
+                        <p className="flex items-center gap-2 truncate text-[13px] font-medium">
+                          <span className="truncate">{item.company_name}</span>
+                          {item.replied && (
+                            <span className="shrink-0 rounded-full bg-success-subtle px-2 py-0.5 text-[11px] font-medium text-success">
+                              respondeu
+                            </span>
+                          )}
+                        </p>
                         <p className="truncate text-[12px] text-muted-foreground">
                           {item.phone_display}
                           {item.error_message && ` · ${item.error_message}`}

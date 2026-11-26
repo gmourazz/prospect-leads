@@ -10,6 +10,7 @@ import (
 
 	"github.com/geovanna/prospect/backend/internal/adapters/postgres"
 	"github.com/geovanna/prospect/backend/internal/domain"
+	"github.com/geovanna/prospect/backend/internal/domain/contact"
 	"github.com/geovanna/prospect/backend/internal/domain/outreach"
 	"github.com/geovanna/prospect/backend/internal/observability"
 )
@@ -401,6 +402,29 @@ func (s *WhatsAppAgentService) SetPaused(ctx context.Context, paused bool, reaso
 
 func (s *WhatsAppAgentService) ClearQueue(ctx context.Context) (int, error) {
 	return s.repo.ClearQueue(ctx)
+}
+
+// RecordReply is called by the bridge for every incoming chat message. It
+// answers whether the sender was a business the queue contacted, so the reply
+// can count in the funnel without anyone marking it by hand.
+func (s *WhatsAppAgentService) RecordReply(ctx context.Context, phoneDigits string, receivedAt time.Time) (string, error) {
+	number, err := contact.Parse("+"+phoneDigits, "BR")
+	if err != nil {
+		return "", nil // not a phone we could have messaged
+	}
+	if receivedAt.IsZero() || receivedAt.After(time.Now().Add(time.Minute)) {
+		receivedAt = time.Now()
+	}
+	phones := append([]string{number.E164()}, number.Aliases()...)
+	company, err := s.repo.RecordReply(ctx, phones, receivedAt)
+	if err != nil {
+		return "", err
+	}
+	if company != "" {
+		observability.FromContext(ctx).Info("whatsapp reply recorded",
+			"action", "whatsapp.reply.recorded")
+	}
+	return company, nil
 }
 
 func (s *WhatsAppAgentService) SetConnection(ctx context.Context, connection, lastError, qr string) error {

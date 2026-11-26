@@ -148,6 +148,7 @@ func (a *API) mountProtectedRoutes(r chi.Router) {
 		r.Post("/agent/claim", a.claimWhatsApp)
 		r.Post("/agent/result", a.reportWhatsApp)
 		r.Post("/agent/connection", a.reportWhatsAppConnection)
+		r.Post("/agent/reply", a.reportWhatsAppReply)
 	})
 
 	r.Route("/imports", func(r chi.Router) {

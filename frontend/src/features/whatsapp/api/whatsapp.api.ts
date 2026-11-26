@@ -29,6 +29,8 @@ export interface WhatsAppCounts {
   sent_today: number
   sent_total: number
   failed: number
+  /** Empresas que responderam depois de receber mensagem da fila. */
+  replied: number
 }
 
 export interface WhatsAppRules {
@@ -51,6 +53,7 @@ export interface WhatsAppQueueItem {
   error_message: string | null
   sent_at: string | null
   updated_at: string
+  replied: boolean
 }
 
 export interface WhatsAppQueueStatus {

@@ -246,6 +246,8 @@ type QueueCounts struct {
 	SentToday int `json:"sent_today"`
 	SentTotal int `json:"sent_total"`
 	Failed    int `json:"failed"`
+	// Replied counts businesses that answered after the queue messaged them.
+	Replied int `json:"replied"`
 }
 
 func (r *WhatsAppRepo) Counts(ctx context.Context) (QueueCounts, error) {
@@ -261,6 +263,17 @@ func (r *WhatsAppRepo) Counts(ctx context.Context) (QueueCounts, error) {
 		  FROM message_dispatches
 		 WHERE channel = 'whatsapp' AND provider = 'baileys'`).
 		Scan(&c.Queued, &c.Sending, &c.SentToday, &c.SentTotal, &c.Failed)
+	if err != nil {
+		return c, TranslateError(err)
+	}
+	err = r.DB(ctx).QueryRow(ctx, `
+		SELECT COUNT(DISTINCT d.contact_point_id)
+		  FROM message_dispatches d
+		 WHERE d.channel = 'whatsapp' AND d.provider = 'baileys' AND d.status = 'sent'
+		   AND EXISTS (SELECT 1 FROM contact_events e
+		                WHERE e.contact_point_id = d.contact_point_id
+		                  AND e.event_type = 'replied'
+		                  AND e.occurred_at >= d.sent_at)`).Scan(&c.Replied)
 	if err != nil {
 		return c, TranslateError(err)
 	}
@@ -292,6 +305,7 @@ type QueueItem struct {
 	ErrorMessage *string    `json:"error_message"`
 	SentAt       *time.Time `json:"sent_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
+	Replied      bool       `json:"replied"`
 }
 
 // Recent is the activity feed on the queue screen: what just went out, what
@@ -303,7 +317,12 @@ func (r *WhatsAppRepo) Recent(ctx context.Context, limit int, from, to *time.Tim
 	rows, err := r.DB(ctx).Query(ctx, `
 		SELECT d.id, COALESCE(co.trade_name, 'Empresa'), cp.phone_display,
 		       d.status::text, LEFT(d.rendered_body, 120), d.error_message,
-		       d.sent_at, d.updated_at
+		       d.sent_at, d.updated_at,
+		       d.sent_at IS NOT NULL AND EXISTS (
+		         SELECT 1 FROM contact_events e
+		          WHERE e.contact_point_id = d.contact_point_id
+		            AND e.event_type = 'replied'
+		            AND e.occurred_at >= d.sent_at)
 		  FROM message_dispatches d
 		  JOIN contact_points cp ON cp.id = d.contact_point_id
 		  LEFT JOIN companies co ON co.id = d.company_id
@@ -322,12 +341,58 @@ func (r *WhatsAppRepo) Recent(ctx context.Context, limit int, from, to *time.Tim
 	for rows.Next() {
 		var i QueueItem
 		if err := rows.Scan(&i.DispatchID, &i.CompanyName, &i.PhoneDisplay,
-			&i.Status, &i.BodyPreview, &i.ErrorMessage, &i.SentAt, &i.UpdatedAt); err != nil {
+			&i.Status, &i.BodyPreview, &i.ErrorMessage, &i.SentAt, &i.UpdatedAt, &i.Replied); err != nil {
 			return nil, TranslateError(err)
 		}
 		out = append(out, i)
 	}
 	return out, rows.Err()
+}
+
+// RecordReply marks that a business answered on WhatsApp, if the queue had
+// messaged it. phones are the canonical number and its aliases. Only the
+// latest automated send before the reply counts, and only once: a second
+// message from the same person is the same reply, not a new one. Returns the
+// company name, or "" when the sender is not someone the queue contacted (a
+// friend, an old client) — those are none of the system's business.
+func (r *WhatsAppRepo) RecordReply(ctx context.Context, phones []string, receivedAt time.Time) (string, error) {
+	var company string
+	err := r.DB(ctx).QueryRow(ctx, `
+		WITH m AS (
+		  SELECT d.id, d.contact_point_id, d.lead_id, d.company_id, d.template_version_id,
+		         COALESCE(co.trade_name, 'Empresa') AS company
+		    FROM message_dispatches d
+		    JOIN contact_points cp ON cp.id = d.contact_point_id
+		    LEFT JOIN companies co ON co.id = d.company_id
+		   WHERE d.channel = 'whatsapp' AND d.provider = 'baileys' AND d.status = 'sent'
+		     AND d.sent_at <= $2
+		     AND (cp.phone_e164 = ANY($1)
+		          OR EXISTS (SELECT 1 FROM contact_point_aliases a
+		                      WHERE a.contact_point_id = cp.id AND a.alias_e164 = ANY($1)))
+		     AND NOT EXISTS (SELECT 1 FROM contact_events e
+		                      WHERE e.contact_point_id = d.contact_point_id
+		                        AND e.event_type = 'replied'
+		                        AND e.occurred_at >= d.sent_at)
+		   ORDER BY d.sent_at DESC
+		   LIMIT 1
+		), ins AS (
+		  INSERT INTO contact_events
+		    (contact_point_id, event_type, occurred_at, dispatch_id, lead_id,
+		     company_id, template_version_id, snapshot, note)
+		  SELECT contact_point_id, 'replied', $2, id, lead_id, company_id, template_version_id,
+		         '{"channel": "whatsapp", "source": "bridge"}'::jsonb, 'respondeu no WhatsApp'
+		    FROM m
+		  RETURNING contact_point_id
+		)
+		SELECT m.company FROM m JOIN ins ON ins.contact_point_id = m.contact_point_id`,
+		phones, receivedAt).Scan(&company)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", TranslateError(err)
+	}
+	return company, nil
 }
 
 // ClearQueue drops everything still waiting. Messages already sent are

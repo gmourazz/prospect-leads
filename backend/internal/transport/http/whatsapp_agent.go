@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -134,6 +135,24 @@ func (a *API) reportWhatsApp(w http.ResponseWriter, r *http.Request) {
 // reportWhatsAppConnection doubles as the bridge's heartbeat and as the
 // automatic kill switch: reporting 'logged_out' or 'blocked' pauses the queue
 // without anyone having to be watching.
+// reportWhatsAppReply is the bridge telling that someone wrote to the number.
+func (a *API) reportWhatsAppReply(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Phone      string    `json:"phone"`
+		ReceivedAt time.Time `json:"received_at"`
+	}
+	if err := decode(r, &body); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	company, err := a.WhatsApp.RecordReply(r.Context(), body.Phone, body.ReceivedAt)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"matched": company != "", "company_name": company})
+}
+
 func (a *API) reportWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Connection string `json:"connection"`

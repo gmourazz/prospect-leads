@@ -19,6 +19,7 @@ async function main() {
         console.warn(`[api] nao consegui reportar estado: ${String(err)}`),
       )
     },
+    onIncoming: reportReply,
   })
 
   // SIGTERM is what launchd sends on stop/unload; same clean exit as Ctrl+C.
@@ -94,6 +95,30 @@ async function main() {
       // The backend pauses the whole queue on these; stopping here too means
       // the next loop does not spend an hour polling a dead session.
       if (code === 'logged_out' || code === 'blocked') return
+    }
+  }
+}
+
+// One person usually sends several messages in a row; one report is enough.
+const recentlyReported = new Map()
+
+async function reportReply({ phone, receivedAt }) {
+  const last = recentlyReported.get(phone)
+  if (last && Date.now() - last < 10 * 60_000) return
+  recentlyReported.set(phone, Date.now())
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const result = await api.reply(phone, receivedAt)
+      if (result.matched) console.log(`[resposta] ${result.company_name} respondeu`)
+      return
+    } catch (error) {
+      if (attempt === 3) {
+        recentlyReported.delete(phone)
+        console.warn(`[api] nao consegui registrar resposta: ${String(error)}`)
+        return
+      }
+      await sleep(5000 * attempt)
     }
   }
 }

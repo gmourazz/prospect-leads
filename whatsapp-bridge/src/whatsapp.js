@@ -29,8 +29,18 @@ const FATAL = {
   [DisconnectReason.badSession]: 'logged_out',
 }
 
-export function createSession({ onState }) {
+// Chats that are not one person writing to us: groups, status, channels.
+const NOT_A_PERSON = ['@g.us', '@broadcast', '@newsletter']
+
+// Message types that are housekeeping, not something the person wrote.
+const NOT_A_REPLY = ['protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo']
+
+export function createSession({ onState, onIncoming = () => {} }) {
   let sock = null
+  // WhatsApp increasingly addresses people by an opaque id (…@lid) instead of
+  // their number. The raw stanza still carries the number as sender_pn, so it
+  // is remembered here before the decoded message reaches messages.upsert.
+  const lidToPhone = new Map()
   let ready = false
   let stopped = false
   let reconnectDelay = 2000
@@ -51,6 +61,31 @@ export function createSession({ onState }) {
     })
 
     sock.ev.on('creds.update', saveCreds)
+
+    sock.ws.on('CB:message', (node) => {
+      const { from, sender_pn: senderPn } = node?.attrs ?? {}
+      if (from?.endsWith('@lid') && senderPn) lidToPhone.set(from, senderPn)
+    })
+
+    // Someone wrote to the number. The backend decides whether it is a
+    // business the queue contacted; everyone else is ignored there.
+    sock.ev.on('messages.upsert', ({ messages }) => {
+      for (const msg of messages ?? []) {
+        const jid = msg.key?.remoteJid ?? ''
+        if (msg.key?.fromMe || !msg.message) continue
+        if (NOT_A_PERSON.some((suffix) => jid.endsWith(suffix))) continue
+        if (Object.keys(msg.message).every((type) => NOT_A_REPLY.includes(type))) continue
+
+        const pnJid = jid.endsWith('@lid') ? lidToPhone.get(jid) : jid
+        const phone = pnJid?.endsWith('@s.whatsapp.net') ? pnJid.split('@')[0].split(':')[0] : ''
+        if (!phone) {
+          console.warn('[resposta] mensagem de contato sem numero visivel, ignorada')
+          continue
+        }
+        const seconds = Number(msg.messageTimestamp ?? 0)
+        onIncoming({ phone, receivedAt: seconds > 0 ? new Date(seconds * 1000) : new Date() })
+      }
+    })
 
     sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update

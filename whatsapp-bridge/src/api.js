@@ -47,6 +47,8 @@ export const api = {
   claim: () => call('/whatsapp/agent/claim'),
   connection: (connection, error = '', qr = '') =>
     call('/whatsapp/agent/connection', { connection, error, qr }),
+  reply: (phone, receivedAt) =>
+    call('/whatsapp/agent/reply', { phone, received_at: receivedAt.toISOString() }),
 }
 
 // ------------------------------------------------------------------ outbox
