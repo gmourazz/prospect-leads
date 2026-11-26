@@ -255,7 +255,20 @@ func (s *WhatsAppAgentService) ReportResult(ctx context.Context, cmd ReportResul
 	// A fatal signal stops the queue before the next message is even
 	// considered. Getting this wrong is the difference between one bad send
 	// and a burned number.
-	if reason, fatal := fatalCodes[cmd.ErrorCode]; fatal {
+	//
+	// Any other failure stops it too, except a number that simply has no
+	// WhatsApp: an unexplained error right after a run of cold messages is
+	// the likeliest early sign of a restriction, and pausing costs one
+	// click to undo while pressing on can cost the number.
+	reason, fatal := fatalCodes[cmd.ErrorCode]
+	if !fatal && !cmd.Delivered && cmd.ErrorCode != "not_on_whatsapp" {
+		code := cmd.ErrorCode
+		if code == "" {
+			code = "provider_unavailable"
+		}
+		reason, fatal = fmt.Sprintf("envio falhou (%s) — fila pausada por segurança", code), true
+	}
+	if fatal {
 		if err := s.repo.SetPaused(ctx, true, reason); err != nil {
 			return err
 		}

@@ -97,10 +97,17 @@ func (r *WhatsAppRepo) SetConnection(ctx context.Context, connection, lastError,
 		       last_error        = $2,
 		       qr_code           = $3,
 		       last_heartbeat_at = now(),
-		       paused      = paused      OR $1 IN ('logged_out', 'blocked'),
+		       -- Any state that means the pairing is gone stops the queue,
+		       -- including a plain request for a new QR: the session dying
+		       -- right after a run of sends is how a restriction shows up,
+		       -- and resuming must be a decision, not a side effect of
+		       -- scanning the code again.
+		       paused      = paused      OR $1 IN ('logged_out', 'blocked', 'qr_required'),
 		       pause_reason = CASE
-		         WHEN $1 = 'logged_out' THEN 'sessão do WhatsApp foi desconectada'
-		         WHEN $1 = 'blocked'    THEN 'o WhatsApp restringiu este número'
+		         WHEN $1 = 'logged_out'  THEN 'sessão do WhatsApp foi desconectada'
+		         WHEN $1 = 'blocked'     THEN 'o WhatsApp restringiu este número'
+		         WHEN $1 = 'qr_required' AND NOT paused
+		                                 THEN 'o WhatsApp pediu novo pareamento — confira o número antes de retomar'
 		         ELSE pause_reason END,
 		       updated_at = now()
 		 WHERE id = 1`, connection, errPtr, qrPtr)

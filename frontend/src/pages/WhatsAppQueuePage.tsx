@@ -221,7 +221,7 @@ const CONNECTION_HELP: Record<WhatsAppConnection, string> = {
     'O bridge não está rodando. Se ele foi instalado como serviço, aguarde alguns segundos; senão rode whatsapp-bridge/scripts/install-launchd.sh.',
   connecting: 'Conectando à sessão do WhatsApp Web.',
   qr_required:
-    'No celular: WhatsApp › Aparelhos conectados › Conectar aparelho, e escaneie o QR code abaixo.',
+    'No celular: WhatsApp › Aparelhos conectados › Conectar aparelho, e escaneie o QR code abaixo. Depois de parear, a fila continua pausada até você clicar em Liberar envio.',
   connected: 'Sessão ativa. A fila anda enquanto o bridge estiver rodando no seu Mac.',
   logged_out: 'A sessão foi encerrada. Aguarde o QR code novo aparecer aqui e pareie o aparelho.',
   blocked: 'O WhatsApp restringiu este número.',
