@@ -109,3 +109,32 @@ func assertParts(t *testing.T, got, want []MessagePart) {
 		}
 	}
 }
+
+func TestShortName(t *testing.T) {
+	cases := map[string]string{
+		"Barbearia Rayran":                         "Rayran",
+		"Barbearia 348":                            "",
+		"Barbearia :CORTE PRECISO":                 "Corte",
+		"BARBEARIA NOSLIDER":                       "Noslider",
+		"Consultório Odontológico Dra Juliana Que": "Juliana",
+		"Clínica Odontológica DENTEBRAS Macapá":    "Dentebras",
+		"Consultório Odontológico":                 "",
+		"Escritório de Advocacia Dr. Joelton Leal": "Joelton",
+		"Advogado Jean Dias":                       "Jean",
+		"Dra. Ana Carolina Dias Cirurgiã-dentista": "Ana",
+		"KS Infinit":                               "KS",
+		"Imperial":                                 "Imperial",
+	}
+	for in, want := range cases {
+		if got := ShortName(in); got != want {
+			t.Errorf("ShortName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestRender_EmptyNameDropsComma(t *testing.T) {
+	got := Render("Oi, {{nome_curto}}! Tudo bem?", map[string]string{"nome_curto": ""})
+	if got != "Oi! Tudo bem?" {
+		t.Errorf("got %q", got)
+	}
+}

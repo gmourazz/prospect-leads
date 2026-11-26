@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // saoPauloLocation is loaded once; a missing tzdata falls back to UTC rather
@@ -44,6 +45,8 @@ var variablePattern = regexp.MustCompile(`\{\{\s*([a-z0-9_]+)\s*\}\}`)
 // matching the order they're shown/uploaded in the editor). A template with
 // no such token keeps today's behavior: every attached image just rides
 // along as a plain attachment, in list order, position unspecified.
+var danglingComma = regexp.MustCompile(`[ 	]*,[ 	]*([!?.,])`)
+
 var imageTokenPattern = regexp.MustCompile(`\{\{\s*imagem_(\d+)\s*\}\}`)
 
 // HasImageTokens reports whether the body places at least one attached image
@@ -122,6 +125,8 @@ func Render(body string, vars map[string]string) string {
 		}
 		return vars[name]
 	})
+	// An empty name must not leave "Oi, !" behind: drop the dangling comma.
+	out = danglingComma.ReplaceAllString(out, "$1")
 	// Collapse the double spaces an empty substitution can leave behind.
 	lines := strings.Split(out, "\n")
 	for i, line := range lines {
@@ -151,25 +156,67 @@ func Spin(body string) string {
 	})
 }
 
-// ShortName takes the first meaningful word of a business name, for greetings
-// like "Oi, Imperial!".
+// ShortName picks the word a person would actually call the business by, for
+// greetings like "Oi, Imperial!". Generic words ("Clínica", "Escritório",
+// "Odontológico", "Barbearia") and tokens that are not names ("348") are
+// skipped, and SHOUTED names are softened to "Noslider".
+//
+// When nothing name-like is left it returns "" on purpose: "Oi! Tudo bem?"
+// reads like a person, "Oi, Odontológico!" reads like a script, and a
+// recipient who feels spammed is the one who reports the number.
 func ShortName(companyName string) string {
-	fields := strings.Fields(companyName)
-	skip := map[string]bool{
-		"barbearia": true, "clinica": true, "clínica": true, "studio": true,
-		"salao": true, "salão": true, "dr": true, "dra": true, "consultorio": true,
-		"consultório": true, "centro": true, "espaco": true, "espaço": true,
+	for _, raw := range strings.Fields(companyName) {
+		word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		if !looksLikeName(word) || genericWords[strings.ToLower(word)] {
+			continue
+		}
+		return softenCaps(word)
 	}
-	for _, f := range fields {
-		if !skip[strings.ToLower(strings.Trim(f, ".,"))] {
-			return f
+	return ""
+}
+
+func looksLikeName(word string) bool {
+	letters := 0
+	for _, r := range word {
+		if unicode.IsDigit(r) {
+			return false
+		}
+		if unicode.IsLetter(r) {
+			letters++
 		}
 	}
-	if len(fields) > 0 {
-		return fields[0]
-	}
-	return companyName
+	return letters >= 2
 }
+
+// softenCaps turns "NOSLIDER" into "Noslider". Short all-caps words are
+// usually initials ("KS", "KA") and stay as they are.
+func softenCaps(word string) string {
+	runes := []rune(word)
+	if len(runes) <= 3 || strings.ToUpper(word) != word {
+		return word
+	}
+	return string(runes[0]) + strings.ToLower(string(runes[1:]))
+}
+
+// genericWords are the business-type words that open so many Brazilian
+// business names. Lowercase, with and without accents.
+var genericWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`
+		barbearia barber barbershop shop salao salão studio estudio estúdio espaco espaço centro
+		clinica clínica consultorio consultório instituto laboratorio laboratório hospital
+		odonto odontologia odontologico odontológico odontologica odontológica dentista ortho
+		medicina medico médico medica médica med saude saúde vida popular
+		escritorio escritório advocacia advogado advogada advogados adv juridico jurídico
+		academia personal team fitness treinamento funcional assessoria esportiva
+		dr dra drs doutor doutora sr sra
+		de da do das dos e em
+		loja casa grupo empresa
+	`) {
+		m[w] = true
+	}
+	return m
+}()
 
 // BuildVars assembles the substitution map for one target.
 func BuildVars(companyName, segment, city, state string) map[string]string {
