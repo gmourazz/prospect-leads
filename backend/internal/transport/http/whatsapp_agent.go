@@ -21,17 +21,29 @@ import (
 
 func (a *API) enqueueWhatsApp(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		LeadIDs           []string `json:"lead_ids"`
-		TemplateVersionID string   `json:"template_version_id"`
+		LeadIDs []string `json:"lead_ids"`
+		// TemplateVersionIDs alternates between the given versions lead by
+		// lead. TemplateVersionID is the older single-template form, still
+		// accepted so a cached frontend keeps working during a deploy.
+		TemplateVersionIDs []string `json:"template_version_ids"`
+		TemplateVersionID  string   `json:"template_version_id"`
 	}
 	if err := decode(r, &body); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	versionID, err := uuid.Parse(body.TemplateVersionID)
-	if err != nil {
-		writeError(w, r, domain.Validation("template_version_id inválido"))
-		return
+	rawVersions := body.TemplateVersionIDs
+	if len(rawVersions) == 0 && body.TemplateVersionID != "" {
+		rawVersions = []string{body.TemplateVersionID}
+	}
+	versionIDs := make([]uuid.UUID, 0, len(rawVersions))
+	for _, raw := range rawVersions {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			writeError(w, r, domain.Validation("template_version_ids contém um identificador inválido"))
+			return
+		}
+		versionIDs = append(versionIDs, id)
 	}
 	leadIDs := make([]uuid.UUID, 0, len(body.LeadIDs))
 	for _, raw := range body.LeadIDs {
@@ -43,7 +55,7 @@ func (a *API) enqueueWhatsApp(w http.ResponseWriter, r *http.Request) {
 		leadIDs = append(leadIDs, id)
 	}
 
-	result, err := a.WhatsApp.Enqueue(r.Context(), leadIDs, versionID)
+	result, err := a.WhatsApp.Enqueue(r.Context(), leadIDs, versionIDs)
 	if err != nil {
 		writeError(w, r, err)
 		return

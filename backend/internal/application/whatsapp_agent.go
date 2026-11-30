@@ -373,14 +373,38 @@ func (s *WhatsAppAgentService) Status(ctx context.Context, from, to *time.Time) 
 	return out, nil
 }
 
-func (s *WhatsAppAgentService) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionID uuid.UUID) (postgres.EnqueueResult, error) {
+// MaxRotationTemplates caps how many templates one enqueue can alternate
+// between. Two is the point: half the day with each text.
+const MaxRotationTemplates = 2
+
+func (s *WhatsAppAgentService) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionIDs []uuid.UUID) (postgres.EnqueueResult, error) {
 	if len(leadIDs) == 0 {
 		return postgres.EnqueueResult{}, domain.Validation("nenhum lead selecionado")
 	}
-	if _, err := s.templates.VersionDetails(ctx, templateVersionID); err != nil {
-		return postgres.EnqueueResult{}, err
+	versions := make([]uuid.UUID, 0, len(templateVersionIDs))
+	seen := map[uuid.UUID]bool{}
+	for _, id := range templateVersionIDs {
+		if !seen[id] {
+			seen[id] = true
+			versions = append(versions, id)
+		}
 	}
-	return s.repo.Enqueue(ctx, leadIDs, templateVersionID)
+	if len(versions) == 0 {
+		return postgres.EnqueueResult{}, domain.Validation("escolha um template")
+	}
+	if len(versions) > MaxRotationTemplates {
+		return postgres.EnqueueResult{}, domain.Validation("dá para alternar no máximo 2 templates")
+	}
+	for _, id := range versions {
+		channel, err := s.templates.VersionChannel(ctx, id)
+		if err != nil {
+			return postgres.EnqueueResult{}, err
+		}
+		if channel != "whatsapp" {
+			return postgres.EnqueueResult{}, domain.Validation("a fila do WhatsApp só aceita templates de WhatsApp")
+		}
+	}
+	return s.repo.Enqueue(ctx, leadIDs, versions)
 }
 
 // SetPaused is the manual half of the kill switch. Resuming deliberately

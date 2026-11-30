@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertTriangle, Zap } from 'lucide-react'
 import {
   Dialog,
@@ -21,6 +21,9 @@ import type { Lead } from '@/types/domain'
  *
  * Por isso a tela mostra quanto tempo a fila deve levar antes de confirmar —
  * "20 leads" soa instantâneo e na prática são horas.
+ *
+ * Dá para escolher um segundo template: os leads se revezam (A, B, A, B…),
+ * então metade recebe cada texto e duas mensagens seguidas nunca são iguais.
  */
 export function EnqueueWhatsAppDialog({
   leads,
@@ -35,10 +38,23 @@ export function EnqueueWhatsAppDialog({
   const { data: queue } = useWhatsAppQueue()
   const enqueue = useEnqueueWhatsApp()
   const [templateId, setTemplateId] = useState('')
+  const [alternateId, setAlternateId] = useState(NONE)
 
-  const list = (templates?.data ?? []).filter((t) => t.channel === 'whatsapp')
+  const list = (templates?.data ?? []).filter((t) => t.channel === 'whatsapp' && t.is_active)
   const selected = list.find((t) => t.id === templateId)
+  const alternate = alternateId === NONE ? undefined : list.find((t) => t.id === alternateId)
   const rules = queue?.rules
+
+  // Com dois ou mais templates de WhatsApp, o revezamento já vem montado com
+  // os dois primeiros: é o jeito recomendado de mandar, não um extra.
+  useEffect(() => {
+    if (!open || templateId || list.length === 0) return
+    setTemplateId(list[0].id)
+    if (list.length > 1) setAlternateId(list[1].id)
+  }, [open, templateId, list])
+
+  const versionIds = [selected?.version_id, alternate?.version_id].filter((id): id is string => Boolean(id))
+  const split = alternate && selected ? Math.ceil(leads.length / 2) : 0
 
   const estimate = estimateDuration(leads.length, rules)
   const overDailyLimit = rules ? leads.length > rules.wa_daily_limit : false
@@ -46,10 +62,11 @@ export function EnqueueWhatsAppDialog({
   function handleConfirm() {
     if (!selected?.version_id) return
     enqueue.mutate(
-      { leadIds: leads.map((l) => l.id), templateVersionId: selected.version_id },
+      { leadIds: leads.map((l) => l.id), templateVersionIds: versionIds },
       {
         onSuccess: () => {
           setTemplateId('')
+          setAlternateId(NONE)
           onOpenChange(false)
         },
       },
@@ -74,16 +91,47 @@ export function EnqueueWhatsAppDialog({
               Nenhum template marcado como canal WhatsApp ainda. Crie um em Templates.
             </p>
           ) : (
-            <div className="space-y-1.5">
-              <Label>Template</Label>
-              <Select value={templateId} onValueChange={setTemplateId}>
-                <SelectTrigger><SelectValue placeholder="Escolha o template" /></SelectTrigger>
-                <SelectContent>
-                  {list.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <Label>Template</Label>
+                <Select
+                  value={templateId}
+                  onValueChange={(id) => {
+                    setTemplateId(id)
+                    if (id === alternateId) setAlternateId(NONE)
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Escolha o template" /></SelectTrigger>
+                  <SelectContent>
+                    {list.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {list.length > 1 && (
+                <div className="space-y-1.5">
+                  <Label>Alternar com</Label>
+                  <Select value={alternateId} onValueChange={setAlternateId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>Não alternar (só um template)</SelectItem>
+                      {list
+                        .filter((t) => t.id !== templateId)
+                        .map((t) => (
+                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  {split > 0 && (
+                    <p className="text-[11.5px] text-muted-foreground">
+                      Os leads se revezam entre os dois: {split} com o primeiro e{' '}
+                      {leads.length - split} com o segundo, intercalados.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -131,6 +179,8 @@ export function EnqueueWhatsAppDialog({
     </Dialog>
   )
 }
+
+const NONE = '__none__'
 
 /** Tempo aproximado de envio, contando o intervalo médio e as pausas longas. */
 function estimateDuration(count: number, rules?: { wa_min_interval_sec: number; wa_max_interval_sec: number; wa_burst_size: number; wa_burst_pause_min: number }) {

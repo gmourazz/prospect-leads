@@ -155,14 +155,20 @@ type EnqueueResult struct {
 // is expressed as SQL rather than checked in Go so that two clicks arriving
 // at once cannot both pass the same check — the partial unique index is the
 // last word either way.
-func (r *WhatsAppRepo) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionID uuid.UUID) (EnqueueResult, error) {
+//
+// With more than one template version the leads take turns, in the order they
+// were selected (A, B, A, B…), so a day's sends split evenly and no two
+// consecutive messages carry the same text. created_at is staggered by a
+// millisecond per row because every row of one INSERT would otherwise share
+// the same now(), and ClaimNext orders by created_at — ties would come out in
+// arbitrary order and break the alternation.
+func (r *WhatsAppRepo) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionIDs []uuid.UUID) (EnqueueResult, error) {
 	out := EnqueueResult{Skipped: map[string]int{}}
 
 	rows, err := r.DB(ctx).Query(ctx, `
-		INSERT INTO message_dispatches
-			(contact_point_id, lead_id, company_id, template_version_id,
-			 attempt_seq, status, channel, provider)
-		SELECT cp.id, l.id, l.company_id, $2, 1, 'queued', 'whatsapp', 'baileys'
+		WITH picked AS (
+		SELECT cp.id AS contact_point_id, l.id AS lead_id, l.company_id,
+		       row_number() OVER (ORDER BY array_position($1::uuid[], l.id)) AS n
 		  FROM leads l
 		  JOIN contact_points cp ON cp.id = l.primary_contact_point_id
 		  LEFT JOIN suppressions sup
@@ -176,8 +182,17 @@ func (r *WhatsAppRepo) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templat
 		          WHERE d.contact_point_id = cp.id
 		            AND d.channel = 'whatsapp'
 		            AND d.status IN ('queued','reserved','sending','opened','sent'))
+		)
+		INSERT INTO message_dispatches
+			(contact_point_id, lead_id, company_id, template_version_id,
+			 attempt_seq, status, channel, provider, created_at)
+		SELECT contact_point_id, lead_id, company_id,
+		       ($2::uuid[])[((n - 1) % cardinality($2::uuid[])) + 1],
+		       1, 'queued', 'whatsapp', 'baileys',
+		       now() + n * interval '1 millisecond'
+		  FROM picked
 		ON CONFLICT DO NOTHING
-		RETURNING lead_id`, leadIDs, templateVersionID)
+		RETURNING lead_id`, leadIDs, templateVersionIDs)
 	if err != nil {
 		return out, TranslateError(err)
 	}

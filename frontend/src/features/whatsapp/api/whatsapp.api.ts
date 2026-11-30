@@ -78,10 +78,11 @@ export const whatsappApi = {
     return http.get<WhatsAppQueueStatus>(`/whatsapp/queue${qs ? `?${qs}` : ''}`)
   },
 
-  enqueue: (leadIds: string[], templateVersionId: string) =>
+  /** Com dois templates, os leads se revezam entre eles na ordem da seleção. */
+  enqueue: (leadIds: string[], templateVersionIds: string[]) =>
     http.post<EnqueueResult>('/whatsapp/queue', {
       lead_ids: leadIds,
-      template_version_id: templateVersionId,
+      template_version_ids: templateVersionIds,
     }),
 
   pause: () => http.post<WhatsAppQueueStatus>('/whatsapp/queue/pause'),
