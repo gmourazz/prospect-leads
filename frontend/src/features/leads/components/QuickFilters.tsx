@@ -42,7 +42,7 @@ export function QuickFilters({
   }
 
   return (
-    <div className="flex flex-nowrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {FILTERS.map((f) => {
         const active = (value ?? '') === f.value
         const count = countFor(f.value)
@@ -53,7 +53,7 @@ export function QuickFilters({
             className={cn(
               'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[12.5px] font-semibold transition-colors [&_svg]:size-3 [&_svg]:shrink-0',
               active
-                ? 'border-[#7c3aed] bg-primary/[0.16] text-primary'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-transparent bg-muted text-muted-foreground hover:text-foreground',
             )}
           >

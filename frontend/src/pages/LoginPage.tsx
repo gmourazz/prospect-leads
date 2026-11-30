@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { BarChart3, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,18 +41,16 @@ export function LoginPage() {
 
       <div className="relative w-full max-w-sm animate-slide-up">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <div className="flex size-12 items-center justify-center rounded-xl gradient-brand glow-primary">
-            <BarChart3 className="size-5 text-white" />
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="font-display text-[30px] font-medium leading-none tracking-[0.22em]">PROSPECT</p>
+            <p className="text-[9px] font-semibold tracking-[0.32em] text-muted-foreground">PROSPECÇÃO</p>
           </div>
-          <div>
-            <p className="text-lg font-semibold tracking-tight">Prospect</p>
-            <p className="text-[13px] text-muted-foreground">Entre para continuar prospectando</p>
-          </div>
+          <p className="text-[12.5px] text-muted-foreground">Entre para continuar prospectando</p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-border/60 bg-surface/70 p-6 shadow-overlay backdrop-blur-xl"
+          className="space-y-4 rounded-lg border border-border bg-surface p-6 shadow-overlay"
         >
           <div className="space-y-1.5">
             <Label>Email</Label>

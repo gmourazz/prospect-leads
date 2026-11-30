@@ -180,7 +180,7 @@ export function SearchForm({
           size="lg"
           loading={isAllCities ? false : isLoading}
           disabled={!city || isStateSearchRunning}
-          className="h-12 rounded-xl px-10 glow-primary lg:w-[220px]"
+          className="h-12 px-10 lg:w-[220px]"
         >
           <Search />
           {isAllCities ? 'Buscar no estado todo' : 'Buscar'}

@@ -33,7 +33,7 @@ function StepIndicator({ current }: { current: number }) {
             className={cn(
               'flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
               step.number === current
-                ? 'border-primary bg-primary/10 text-primary'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : step.number < current
                   ? 'border-transparent bg-success-subtle text-success'
                   : 'border-transparent bg-muted text-muted-foreground',

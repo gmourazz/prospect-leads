@@ -17,7 +17,7 @@ import { useCreateSegment, useSegments, useUpdateSegment } from '@/features/segm
 import { useTemplates } from '@/features/templates/hooks/useTemplates'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { SEGMENT_COLOR_HEX as COLOR_SWATCHES, initials, segmentTint } from '@/lib/segment-colors'
+import { SEGMENT_COLOR_HEX as COLOR_SWATCHES, initials } from '@/lib/segment-colors'
 
 export function SegmentsPage() {
   const { data } = useSegments()
@@ -46,15 +46,13 @@ export function SegmentsPage() {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {data?.data.map((segment) => {
-          const swatch = COLOR_SWATCHES[segment.color] ?? COLOR_SWATCHES.slate
           const defaultTemplate = templatesData?.data.find((t) => t.segment_id === segment.id)
           return (
             <Card key={segment.id}>
               <CardContent className="p-5">
                 <div className="flex items-start gap-3">
                   <div
-                    className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[12.5px] font-bold"
-                    style={{ backgroundColor: segmentTint(segment.color), color: swatch }}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-[12.5px] font-bold text-foreground/80"
                   >
                     {initials(segment.name)}
                   </div>

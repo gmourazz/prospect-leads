@@ -155,7 +155,7 @@ export function LeadsToolbar({
         </Button>
       </div>
 
-      <div className="flex flex-nowrap items-center gap-2 px-4 pb-4">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
         <QuickFilters
           value={filters.contact_state}
           counts={counts}
@@ -167,7 +167,7 @@ export function LeadsToolbar({
             value={filters.sort ?? '__default__'}
             onValueChange={(v) => onSetFilter('sort', v === '__default__' ? undefined : v)}
           >
-            <SelectTrigger className="h-9 w-[128px] rounded-full border-transparent bg-muted px-3.5 text-[12.5px]">
+            <SelectTrigger className="h-9 w-[146px] rounded-full border-transparent bg-muted px-3.5 text-[12.5px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -178,7 +178,7 @@ export function LeadsToolbar({
           </Select>
 
           <Select value={density} onValueChange={(v) => onDensityChange(v as Density)}>
-            <SelectTrigger className="h-9 w-[122px] rounded-full border-transparent bg-muted px-3.5 text-[12.5px]">
+            <SelectTrigger className="h-9 w-[136px] rounded-full border-transparent bg-muted px-3.5 text-[12.5px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

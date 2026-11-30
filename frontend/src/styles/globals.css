@@ -1,102 +1,103 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens live here from day one so dark mode is a token swap, not a hunt
-   through components for hardcoded colors. Purple/violet is the brand hue.
-   Dark is the default look (:root) — the login screen and anything that
-   renders before the Topbar mounts always gets it. `[data-theme='light']`
-   overrides it once the user opts in from the Topbar toggle; the choice is
-   persisted in localStorage by Topbar.tsx. */
+/* Identidade monocromática: preto, branco e cinzas. Títulos em Bodoni Moda,
+   texto em Montserrat, cantos quase retos (2–4px). Escuro é o padrão (:root);
+   `[data-theme='light']` entra quando a pessoa escolhe no botão da sidebar.
+   As cores de status também são tons de cinza — só "danger" mantém um
+   vermelho contido, para ações destrutivas não parecerem a ação principal. */
 @layer base {
   :root {
-    --background: 249 28% 5%;
-    --surface: 255 24% 7%;
-    --foreground: 257 30% 95%;
+    --background: 240 3% 6%;
+    --surface: 240 4% 10%;
+    --foreground: 240 3% 93%;
 
-    --muted: 262 19% 8%;
-    --muted-foreground: 253 11% 58%;
+    --muted: 228 5% 14%;
+    --muted-foreground: 225 4% 62%;
 
-    --border: 254 19% 13%;
-    --input: 258 22% 15%;
-    --ring: 258 90% 66%;
+    --border: 228 5% 17%;
+    --input: 228 5% 17%;
+    --ring: 0 0% 95%;
 
-    --primary: 258 90% 66%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 0% 95%;
+    --primary-foreground: 0 0% 7%;
 
-    --accent: 258 22% 18%;
-    --accent-foreground: 252 95% 85%;
+    --accent: 228 5% 14%;
+    --accent-foreground: 240 3% 93%;
 
-    --success: 158 64% 52%;
-    --success-foreground: 249 28% 5%;
-    --success-subtle: 158 50% 14%;
+    --success: 240 3% 93%;
+    --success-foreground: 0 0% 7%;
+    --success-subtle: 228 5% 17%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 249 28% 5%;
-    --warning-subtle: 36 55% 15%;
+    --warning: 225 4% 72%;
+    --warning-foreground: 0 0% 7%;
+    --warning-subtle: 228 5% 14%;
 
-    --danger: 0 91% 71%;
-    --danger-foreground: 249 28% 5%;
-    --danger-subtle: 0 40% 18%;
+    --danger: 0 65% 68%;
+    --danger-foreground: 0 0% 7%;
+    --danger-subtle: 0 25% 15%;
 
-    --info: 213 94% 68%;
-    --info-subtle: 213 55% 17%;
+    --info: 228 4% 83%;
+    --info-subtle: 228 5% 14%;
 
     --shadow: 0 0% 0%;
-    --radius: 0.75rem;
+    --radius: 0.25rem;
   }
 
   [data-theme='light'] {
-    --background: 260 33% 96%;
+    --background: 220 7% 93%;
     --surface: 0 0% 100%;
-    --foreground: 255 33% 16%;
+    --foreground: 0 0% 8%;
 
-    --muted: 256 52% 96%;
-    --muted-foreground: 255 22% 33%;
+    --muted: 210 7% 96%;
+    --muted-foreground: 222 4% 47%;
 
-    --border: 258 36% 91%;
-    --input: 256 52% 96%;
-    --ring: 262 83% 58%;
+    --border: 225 8% 89%;
+    --input: 225 8% 89%;
+    --ring: 0 0% 8%;
 
-    --primary: 262 83% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 0% 8%;
+    --primary-foreground: 0 0% 98%;
 
-    --accent: 258 60% 95%;
-    --accent-foreground: 263 69% 42%;
+    --accent: 210 7% 96%;
+    --accent-foreground: 0 0% 8%;
 
-    --success: 163 94% 24%;
-    --success-foreground: 0 0% 100%;
-    --success-subtle: 163 55% 93%;
+    --success: 0 0% 8%;
+    --success-foreground: 0 0% 98%;
+    --success-subtle: 225 6% 91%;
 
-    --warning: 26 90% 37%;
-    --warning-foreground: 0 0% 100%;
-    --warning-subtle: 26 85% 92%;
+    --warning: 222 5% 35%;
+    --warning-foreground: 0 0% 98%;
+    --warning-subtle: 210 7% 96%;
 
-    --danger: 0 74% 42%;
-    --danger-foreground: 0 0% 100%;
-    --danger-subtle: 0 70% 94%;
+    --danger: 0 55% 40%;
+    --danger-foreground: 0 0% 98%;
+    --danger-subtle: 0 45% 95%;
 
-    --info: 224 76% 48%;
-    --info-subtle: 224 75% 93%;
+    --info: 222 5% 25%;
+    --info-subtle: 210 7% 96%;
 
-    --shadow: 258 36% 40%;
+    --shadow: 0 0% 0%;
   }
 
-  /* Sidebar keeps the brand-dark look in both themes — pinning the tokens
-     here (rather than hardcoding colors in Sidebar.tsx) means every
-     bg-surface/text-foreground/etc class inside it keeps working, it just
-     resolves against this scope instead of the page-level theme. */
+  /* A sidebar é sempre o painel escuro (#121212) nos dois temas. Fixar os
+     tokens neste escopo mantém as classes bg-surface/text-foreground
+     funcionando lá dentro sem cor escrita à mão no componente. */
   .sidebar-dark {
-    --background: 249 28% 5%;
-    --surface: 255 24% 7%;
-    --foreground: 257 30% 95%;
-    --muted: 262 19% 8%;
-    --muted-foreground: 253 11% 58%;
-    --border: 254 19% 13%;
-    --accent: 258 22% 18%;
-    --accent-foreground: 252 95% 85%;
+    --background: 0 0% 7%;
+    --surface: 240 3% 11%;
+    --foreground: 0 0% 100%;
+    --muted: 240 3% 12%;
+    --muted-foreground: 225 4% 68%;
+    --border: 240 3% 17%;
+    --accent: 240 3% 14%;
+    --accent-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 7%;
+    --ring: 0 0% 100%;
   }
 
   * {
@@ -105,9 +106,12 @@
 
   body {
     @apply bg-background text-foreground antialiased font-sans;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    background-image: radial-gradient(circle at 12% -8%, hsl(var(--primary) / 0.10), transparent 42%);
-    background-attachment: fixed;
+  }
+
+  h1 {
+    font-family: theme('fontFamily.display');
+    font-weight: 500;
+    letter-spacing: -0.005em;
   }
 
   .tabular {
@@ -147,16 +151,17 @@
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background-color: hsl(var(--border));
-    border-radius: 999px;
+    border-radius: 2px;
   }
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
   }
-  .glow-primary {
-    box-shadow: 0 6px 18px -8px rgba(139, 92, 246, 0.9);
-  }
-  .gradient-brand {
-    background-image: linear-gradient(150deg, #8b5cf6, #6d28d9);
+  /* Rótulo de seção do design: caixa-alta pequena e bem espaçada. */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
   }
 
   /* Login/auth backdrop: layered aurora blobs + a faint tech grid. Every
@@ -192,18 +197,18 @@
     position: absolute;
     border-radius: 9999px;
     filter: blur(90px);
-    opacity: 0.3;
+    opacity: 0.07;
     will-change: transform;
   }
   [data-theme='light'] .auth-blob {
-    opacity: 0.4;
+    opacity: 0.08;
   }
   .auth-blob-1 {
     top: -12%;
     left: -8%;
     width: 34rem;
     height: 34rem;
-    background: hsl(262 83% 58%);
+    background: hsl(var(--foreground));
     animation: auth-float-a 22s ease-in-out infinite;
   }
   .auth-blob-2 {
@@ -211,7 +216,7 @@
     right: -10%;
     width: 30rem;
     height: 30rem;
-    background: hsl(292 75% 58%);
+    background: hsl(var(--muted-foreground));
     animation: auth-float-b 26s ease-in-out infinite;
   }
   .auth-blob-3 {
@@ -219,7 +224,7 @@
     right: 18%;
     width: 20rem;
     height: 20rem;
-    background: hsl(221 76% 58%);
+    background: hsl(var(--foreground));
     animation: auth-float-c 19s ease-in-out infinite;
   }
 

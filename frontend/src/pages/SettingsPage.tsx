@@ -135,7 +135,7 @@ export function SettingsPage() {
                       className={cn(
                         'rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
                         weekdays.includes(d.iso)
-                          ? 'border-primary/40 bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-transparent bg-muted text-muted-foreground',
                       )}
                     >
@@ -254,7 +254,7 @@ export function SettingsPage() {
                       className={cn(
                         'rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
                         data.wa_weekdays.includes(d.iso)
-                          ? 'border-primary/40 bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-transparent bg-muted text-muted-foreground',
                       )}
                     >

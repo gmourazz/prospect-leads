@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/cn'
 import { formatDate, formatRelative } from '@/lib/format'
-import { initials, segmentColorHex, segmentTint } from '@/lib/segment-colors'
+import { initials } from '@/lib/segment-colors'
 import { LEAD_STATUS_LABELS, type Lead } from '@/types/domain'
 import { LEAD_STATUS_TONE } from '../model/lead-status'
 import { CHANNEL_LABELS } from '../model/contact-badge'
@@ -88,11 +88,7 @@ export function LeadsTable({
                   <Td className="max-w-[240px]">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] text-[11px] font-bold"
-                        style={{
-                          backgroundColor: segmentTint(lead.segment?.color),
-                          color: segmentColorHex(lead.segment?.color),
-                        }}
+                        className="flex size-[30px] shrink-0 items-center justify-center rounded-sm bg-muted text-[11px] font-bold text-muted-foreground"
                       >
                         {initials(lead.company.name)}
                       </span>
@@ -119,11 +115,7 @@ export function LeadsTable({
                   <Td>
                     {lead.segment ? (
                       <span
-                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                        style={{
-                          backgroundColor: segmentTint(lead.segment.color),
-                          color: segmentColorHex(lead.segment.color),
-                        }}
+                        className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-foreground/80"
                       >
                         {lead.segment.name}
                       </span>

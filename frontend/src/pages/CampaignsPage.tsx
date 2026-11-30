@@ -71,7 +71,7 @@ export function CampaignsPage() {
         title="Campanhas"
         description="Cada campanha nasce de um filtro salvo na tela de Leads"
         actions={
-          <Button asChild className="glow-primary">
+          <Button asChild>
             <Link to="/leads">
               <Plus />
               Nova campanha
@@ -95,7 +95,7 @@ export function CampaignsPage() {
             className={cn(
               'rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors',
               tab === item.key
-                ? 'border-primary/50 bg-primary/[0.08] text-foreground'
+                ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border text-muted-foreground hover:text-foreground',
             )}
           >
@@ -278,7 +278,7 @@ function SummaryCard({
         <Icon className={cn('size-4', tone === 'warning' && 'text-warning')} />
         <p className="text-[13.5px]">{label}</p>
       </div>
-      <p className={cn('mt-2 text-[30px] font-extrabold tabular', tone === 'warning' && 'text-warning')}>
+      <p className={cn('mt-2 font-display text-[28px] font-medium tabular', tone === 'warning' && 'text-warning')}>
         {formatNumber(value)}
       </p>
     </div>

@@ -150,7 +150,7 @@ export function AwaitingReplyPage() {
         </div>
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border px-6 py-20 text-center">
-          <div className="flex size-11 items-center justify-center rounded-[10px] bg-primary/10">
+          <div className="flex size-11 items-center justify-center rounded-md bg-muted">
             <Clock className="size-5 text-primary" />
           </div>
           <div className="space-y-1">

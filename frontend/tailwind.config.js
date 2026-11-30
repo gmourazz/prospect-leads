@@ -43,19 +43,25 @@ export default {
           subtle: 'hsl(var(--info-subtle))',
         },
       },
+      // Cantos quase retos em tudo. xl/2xl/3xl também viram 4px para que as
+      // telas antigas que usam rounded-xl/2xl entrem na linguagem sem caça.
       borderRadius: {
-        lg: '1.125rem',
-        md: '0.6875rem',
-        sm: '0.5rem',
+        '3xl': '4px',
+        '2xl': '4px',
+        xl: '4px',
+        lg: '4px',
+        md: '3px',
+        sm: '2px',
       },
       fontFamily: {
-        sans: ['Manrope', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['Montserrat', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Bodoni Moda"', 'Georgia', 'serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        subtle: '0 1px 2px 0 hsl(var(--shadow) / 0.04), 0 1px 3px 0 hsl(var(--shadow) / 0.06)',
-        raised: '0 2px 4px -1px hsl(var(--shadow) / 0.06), 0 8px 16px -4px hsl(var(--shadow) / 0.08)',
-        overlay: '0 12px 32px -8px hsl(var(--shadow) / 0.18)',
+        subtle: 'none',
+        raised: '0 10px 30px hsl(var(--shadow) / 0.18)',
+        overlay: '0 24px 60px hsl(var(--shadow) / 0.25)',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },

@@ -82,7 +82,7 @@ export function TemplatesPage() {
                 className={cn(
                   'rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors',
                   filter === opt.value
-                    ? 'border-primary bg-primary/10 text-primary'
+                    ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border bg-muted text-muted-foreground hover:text-foreground',
                 )}
               >

@@ -6,17 +6,17 @@ import { formatNumber, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
 const BAR_TONE_CLASSES = {
-  neutral: 'bg-gradient-to-r from-primary/40 to-primary/60',
-  success: 'bg-success/50',
-  warning: 'bg-warning/50',
-  danger: 'bg-danger/50',
+  neutral: 'bg-primary',
+  success: 'bg-primary',
+  warning: 'bg-muted-foreground',
+  danger: 'bg-danger',
 }
 
 const ICON_TONE_CLASSES = {
-  neutral: 'bg-muted text-muted-foreground',
-  success: 'bg-success-subtle text-success',
-  warning: 'bg-warning-subtle text-warning',
-  danger: 'bg-danger-subtle text-danger',
+  neutral: 'text-muted-foreground',
+  success: 'text-foreground',
+  warning: 'text-muted-foreground',
+  danger: 'text-danger',
 }
 
 const BADGE_VARIANT = {
@@ -50,7 +50,7 @@ export function MetricCard({
       <CardContent className="p-[18px]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <div className={cn('flex size-7 shrink-0 items-center justify-center rounded-[8px]', ICON_TONE_CLASSES[tone])}>
+            <div className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm', ICON_TONE_CLASSES[tone])}>
               <Icon className="size-3.5" />
             </div>
             <p className="truncate text-[12.5px] font-medium text-muted-foreground">{label}</p>
@@ -64,11 +64,11 @@ export function MetricCard({
         {isLoading || value === undefined ? (
           <Skeleton className="mt-2 h-7 w-16" />
         ) : (
-          <p className="mt-1 text-2xl font-semibold tabular tracking-tight">
+          <p className="mt-1 font-display text-[28px] font-medium leading-tight tabular">
             {format === 'percent' ? formatPercent(value) : formatNumber(value)}
           </p>
         )}
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-muted">
           {!isLoading && value !== undefined && (
             <div
               className={cn('h-full rounded-full transition-all', BAR_TONE_CLASSES[tone])}

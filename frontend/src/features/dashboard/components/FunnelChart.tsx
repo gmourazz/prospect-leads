@@ -13,11 +13,11 @@ export function FunnelChart({
 }) {
   const stages = totals
     ? [
-        { label: 'Leads', value: totals.leads, bar: 'bg-gradient-to-r from-primary/40 to-primary/60' },
+        { label: 'Leads', value: totals.leads, bar: 'bg-primary' },
         { label: 'Contatados', value: totals.contacted, bar: 'bg-primary/50' },
         { label: 'Responderam', value: totals.replied, bar: 'bg-primary/50' },
         { label: 'Interessados', value: totals.interested, bar: 'bg-primary/50' },
-        { label: 'Clientes', value: totals.customers, bar: 'bg-success/50' },
+        { label: 'Clientes', value: totals.customers, bar: 'bg-primary' },
       ]
     : []
   const max = stages[0]?.value || 1

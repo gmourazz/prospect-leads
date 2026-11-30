@@ -7,11 +7,12 @@ export function AppShell() {
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-10">
+        {/* No desktop a busca, o tema e o usuário moram na sidebar. */}
+        <div className="sticky top-0 z-10 md:hidden">
           <Topbar />
         </div>
         <main className="scrollbar-thin flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1400px] px-[26px] pt-[26px] pb-[60px]">
+          <div className="mx-auto w-full max-w-[1400px] px-[26px] pt-[22px] pb-[60px]">
             <Outlet />
           </div>
         </main>

@@ -1,15 +1,15 @@
 // Segment color names are stored as short keywords (not hex) so the palette
-// stays consistent everywhere a segment shows up — the badge, the table
+// stays consistent everywhere (all grays, matching the monochrome identity) a segment shows up — the badge, the table
 // avatar, the chart bars — without each place inventing its own mapping.
 export const SEGMENT_COLOR_HEX: Record<string, string> = {
-  slate: '#64748b',
-  amber: '#d97706',
-  sky: '#0284c7',
-  cyan: '#0891b2',
-  lime: '#65a30d',
-  violet: '#7c3aed',
-  rose: '#e11d48',
-  emerald: '#059669',
+  slate: '#73767D',
+  amber: '#8A8C92',
+  sky: '#5E6066',
+  cyan: '#9A9CA2',
+  lime: '#6E7076',
+  violet: '#55585E',
+  rose: '#A3A6AD',
+  emerald: '#7D8086',
 }
 
 export function segmentColorHex(color: string | undefined): string {

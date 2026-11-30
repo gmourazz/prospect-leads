@@ -184,7 +184,7 @@ function Field({
 }) {
   return (
     <div className="min-w-0 space-y-2">
-      <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
         <Icon className="size-3" />
         {label}
       </p>
