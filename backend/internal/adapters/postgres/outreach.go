@@ -118,7 +118,7 @@ func (r *OutreachRepo) CountSentToday(ctx context.Context) (int, error) {
 	var n int
 	err := r.DB(ctx).QueryRow(ctx, `
 		SELECT COUNT(*) FROM message_dispatches
-		 WHERE status = 'sent' AND sent_at >= date_trunc('day', now())`).Scan(&n)
+		 WHERE status = 'sent' AND sent_at >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'`).Scan(&n)
 	if err != nil {
 		return 0, TranslateError(err)
 	}

@@ -271,10 +271,10 @@ func (r *WhatsAppRepo) Counts(ctx context.Context) (QueueCounts, error) {
 		SELECT COUNT(*) FILTER (WHERE status = 'queued'),
 		       COUNT(*) FILTER (WHERE status = 'sending'),
 		       COUNT(*) FILTER (WHERE status = 'sent'
-		                          AND sent_at >= date_trunc('day', now())),
+		                          AND sent_at >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'),
 		       COUNT(*) FILTER (WHERE status = 'sent'),
 		       COUNT(*) FILTER (WHERE status = 'failed'
-		                          AND failed_at >= date_trunc('day', now()))
+		                          AND failed_at >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')
 		  FROM message_dispatches
 		 WHERE channel = 'whatsapp' AND provider = 'baileys'`).
 		Scan(&c.Queued, &c.Sending, &c.SentToday, &c.SentTotal, &c.Failed)
@@ -304,7 +304,7 @@ func (r *WhatsAppRepo) SentToday(ctx context.Context) (int, error) {
 	err := r.DB(ctx).QueryRow(ctx, `
 		SELECT COUNT(*) FROM message_dispatches
 		 WHERE channel = 'whatsapp' AND status = 'sent'
-		   AND sent_at >= date_trunc('day', now())`).Scan(&n)
+		   AND sent_at >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'`).Scan(&n)
 	if err != nil {
 		return 0, TranslateError(err)
 	}

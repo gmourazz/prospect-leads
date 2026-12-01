@@ -8,6 +8,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	// A imagem Alpine não tem banco de fusos: sem isto, LoadLocation("America/Sao_Paulo")
+	// falha e a janela de envio cai em UTC sem avisar.
+	_ "time/tzdata"
 
 	"github.com/geovanna/prospect/backend/db"
 	"github.com/geovanna/prospect/backend/internal/adapters/enrichment/emailfinder"
