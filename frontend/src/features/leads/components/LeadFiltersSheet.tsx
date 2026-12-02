@@ -106,22 +106,6 @@ export function LeadFiltersSheet({
           </Select>
         </Field>
 
-        <Field label="Site" icon={Globe}>
-          <Select
-            value={filters.website_status ?? 'all'}
-            onValueChange={(v) => onApply({ website_status: v === 'all' ? undefined : v })}
-          >
-            <SelectTrigger className="h-10 rounded-xl border-transparent bg-muted">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SITE_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-
         <Field label="Segmento" icon={Tags}>
           <Select
             value={filters.segment_id ?? NONE}
@@ -140,6 +124,24 @@ export function LeadFiltersSheet({
                     <span className="tabular text-muted-foreground">{formatNumber(s.lead_count)}</span>
                   </span>
                 </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-4 lg:grid-cols-4">
+        <Field label="Site" icon={Globe}>
+          <Select
+            value={filters.website_status ?? 'all'}
+            onValueChange={(v) => onApply({ website_status: v === 'all' ? undefined : v })}
+          >
+            <SelectTrigger className="h-10 rounded-xl border-transparent bg-muted">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SITE_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
