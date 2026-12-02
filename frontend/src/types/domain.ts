@@ -81,6 +81,8 @@ export interface LeadFilters {
   limit?: number
   open_now?: 'true' | 'false'
   has_email?: 'true' | 'false'
+  /** yes: já recebeu mensagem · no: o número não tem WhatsApp · unknown: ainda sem resposta. */
+  whatsapp?: 'yes' | 'no' | 'unknown'
 }
 
 export interface Segment {

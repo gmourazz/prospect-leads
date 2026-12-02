@@ -269,6 +269,9 @@ func parseFilters(r *http.Request) domain.LeadFilters {
 		has := v == "true"
 		f.HasEmail = &has
 	}
+	if v := q.Get("whatsapp"); v == "yes" || v == "no" || v == "unknown" {
+		f.WhatsApp = v
+	}
 	if v := q.Get("collected_from"); v != "" {
 		if t, err := time.Parse("2006-01-02", v); err == nil {
 			f.CollectedFrom = &t

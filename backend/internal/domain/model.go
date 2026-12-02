@@ -142,6 +142,11 @@ type LeadFilters struct {
 	// nil means no filter, true only leads with an email, false only
 	// leads still missing one.
 	HasEmail *bool
+	// WhatsApp filters by what the automatic queue learned about the number:
+	// "yes" (a message was delivered), "no" (WhatsApp said the number is not
+	// registered) or "unknown" (never tried, or tried without a verdict).
+	// Empty means no filter.
+	WhatsApp string
 }
 
 type ContactEvent struct {

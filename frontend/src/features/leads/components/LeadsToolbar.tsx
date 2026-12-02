@@ -76,7 +76,7 @@ export function LeadsToolbar({
             onApplyFilters({
               segment_id: undefined, city: undefined, state: undefined,
               status: undefined, website_status: undefined, open_now: undefined,
-              has_email: undefined, contact_state: undefined, q: undefined,
+              has_email: undefined, whatsapp: undefined, contact_state: undefined, q: undefined,
             })
           }}
         >

@@ -16,6 +16,7 @@ const KEYS = [
   'page',
   'open_now',
   'has_email',
+  'whatsapp',
   'limit',
 ] as const
 

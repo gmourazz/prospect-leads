@@ -65,6 +65,27 @@ func buildFilter(f domain.LeadFilters) (string, []any) {
 		}
 	}
 
+	// Both verdicts come from the automatic queue's own dispatches, looked up
+	// by contact point rather than by the lead's last dispatch: a later
+	// unrelated failure must not erase what WhatsApp already told us about
+	// the number.
+	const (
+		waRefused = `EXISTS (SELECT 1 FROM message_dispatches d
+			WHERE d.contact_point_id = lead_board.contact_point_id
+			  AND d.channel = 'whatsapp' AND d.error_code = 'not_on_whatsapp')`
+		waDelivered = `EXISTS (SELECT 1 FROM message_dispatches d
+			WHERE d.contact_point_id = lead_board.contact_point_id
+			  AND d.channel = 'whatsapp' AND d.provider = 'baileys' AND d.status = 'sent')`
+	)
+	switch f.WhatsApp {
+	case "yes":
+		clauses = append(clauses, waDelivered)
+	case "no":
+		clauses = append(clauses, waRefused)
+	case "unknown":
+		clauses = append(clauses, "contact_point_id IS NOT NULL AND NOT "+waDelivered+" AND NOT "+waRefused)
+	}
+
 	switch f.ContactState {
 	case "available":
 		clauses = append(clauses, "is_available")

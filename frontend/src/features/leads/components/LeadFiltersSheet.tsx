@@ -7,6 +7,9 @@ import {
   Mail,
   MailX,
   MapPin,
+  MessageCircle,
+  MessageCircleOff,
+  MessageCircleQuestion,
   Tag,
   Tags,
   Timer,
@@ -31,6 +34,15 @@ const EMAIL_OPTIONS = [
   { value: 'all', label: 'Todos' },
   { value: 'true', label: 'Com email', icon: Mail },
   { value: 'false', label: 'Sem email', icon: MailX },
+] as const
+
+// O veredito vem da fila automática: o WhatsApp responde se o número existe
+// quando a primeira mensagem é enviada. Quem nunca entrou na fila é "não verificado".
+const WHATSAPP_OPTIONS = [
+  { value: 'all', label: 'Todos' },
+  { value: 'yes', label: 'Tem WhatsApp', icon: MessageCircle },
+  { value: 'no', label: 'Não tem WhatsApp', icon: MessageCircleOff },
+  { value: 'unknown', label: 'Não verificado', icon: MessageCircleQuestion },
 ] as const
 
 // "Em espera" approximates a contact that was messaged but hasn't cleared
@@ -143,6 +155,22 @@ export function LeadFiltersSheet({
             </SelectTrigger>
             <SelectContent>
               {EMAIL_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field label="WhatsApp" icon={MessageCircle}>
+          <Select
+            value={filters.whatsapp ?? 'all'}
+            onValueChange={(v) => onApply({ whatsapp: v === 'all' ? undefined : (v as 'yes' | 'no' | 'unknown') })}
+          >
+            <SelectTrigger className="h-10 rounded-xl border-transparent bg-muted">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {WHATSAPP_OPTIONS.map((o) => (
                 <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
               ))}
             </SelectContent>
