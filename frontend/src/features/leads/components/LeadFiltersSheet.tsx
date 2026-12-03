@@ -55,6 +55,7 @@ const WINDOW_OPTIONS = [
   { value: 'never', label: 'Não contatados' },
   { value: 'contacted', label: 'Já contatados (em espera)', icon: Timer },
   { value: 'replied', label: 'Responderam' },
+  { value: 'remarketing', label: 'Remarketing (sem resposta há 3+ dias)' },
   { value: 'failed', label: 'Falharam' },
   { value: 'suppressed', label: 'Bloqueados' },
 ] as const

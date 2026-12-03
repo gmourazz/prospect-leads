@@ -377,7 +377,7 @@ func (s *WhatsAppAgentService) Status(ctx context.Context, from, to *time.Time) 
 // between. Two is the point: half the day with each text.
 const MaxRotationTemplates = 2
 
-func (s *WhatsAppAgentService) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionIDs []uuid.UUID) (postgres.EnqueueResult, error) {
+func (s *WhatsAppAgentService) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templateVersionIDs []uuid.UUID, remarketing bool) (postgres.EnqueueResult, error) {
 	if len(leadIDs) == 0 {
 		return postgres.EnqueueResult{}, domain.Validation("nenhum lead selecionado")
 	}
@@ -403,6 +403,9 @@ func (s *WhatsAppAgentService) Enqueue(ctx context.Context, leadIDs []uuid.UUID,
 		if channel != "whatsapp" {
 			return postgres.EnqueueResult{}, domain.Validation("a fila do WhatsApp só aceita templates de WhatsApp")
 		}
+	}
+	if remarketing {
+		return s.repo.EnqueueRemarketing(ctx, leadIDs, versions)
 	}
 	return s.repo.Enqueue(ctx, leadIDs, versions)
 }

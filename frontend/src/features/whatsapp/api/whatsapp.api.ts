@@ -78,11 +78,13 @@ export const whatsappApi = {
     return http.get<WhatsAppQueueStatus>(`/whatsapp/queue${qs ? `?${qs}` : ''}`)
   },
 
-  /** Com dois templates, os leads se revezam entre eles na ordem da seleção. */
-  enqueue: (leadIds: string[], templateVersionIds: string[]) =>
+  /** Com dois templates, os leads se revezam entre eles na ordem da seleção.
+   *  `remarketing` manda a segunda mensagem a quem já recebeu a primeira. */
+  enqueue: (leadIds: string[], templateVersionIds: string[], remarketing = false) =>
     http.post<EnqueueResult>('/whatsapp/queue', {
       lead_ids: leadIds,
       template_version_ids: templateVersionIds,
+      remarketing,
     }),
 
   pause: () => http.post<WhatsAppQueueStatus>('/whatsapp/queue/pause'),
@@ -95,4 +97,5 @@ export const SKIP_REASONS: Record<string, string> = {
   nao_contatar: 'na lista de não contatar',
   telefone_fixo: 'telefone fixo',
   ja_contatado: 'já receberam WhatsApp',
+  fora_do_remarketing: 'fora do remarketing (já responderam, já receberam a promoção ou ainda é cedo)',
 }

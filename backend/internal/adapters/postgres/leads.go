@@ -17,6 +17,32 @@ func NewLeadRepo(s *Store) *LeadRepo { return &LeadRepo{s} }
 // buildFilter turns LeadFilters into a WHERE clause over the lead_board view.
 // One implementation feeds the list, the counts and the campaign selection, so
 // the three can never disagree about what "available" means.
+// RemarketingMinDays is how long a business must have been silent after our
+// WhatsApp message before it is worth a second one.
+const RemarketingMinDays = 3
+
+// remarketingPredicate says "this contact point is due a second WhatsApp
+// message": the queue delivered the first one at least RemarketingMinDays ago,
+// nobody ever replied, and no second message is already in line or sent.
+// It is one place on purpose — the Leads filter, its counter and the enqueue
+// must agree, or the screen would promise leads the queue then refuses.
+// cpID and lineType are the column references of the caller's own query.
+// Suppression is not here because each caller already has it joined.
+func remarketingPredicate(cpID, lineType string) string {
+	return fmt.Sprintf(`(%[1]s IS NOT NULL AND %[2]s <> 'fixed_line'
+		AND EXISTS (SELECT 1 FROM message_dispatches d
+		             WHERE d.contact_point_id = %[1]s AND d.channel = 'whatsapp'
+		               AND d.provider = 'baileys' AND d.status = 'sent' AND d.attempt_seq = 1
+		               AND d.sent_at <= now() - interval '%[3]d days')
+		AND NOT EXISTS (SELECT 1 FROM contact_events e
+		                 WHERE e.contact_point_id = %[1]s AND e.event_type = 'replied')
+		AND NOT EXISTS (SELECT 1 FROM message_dispatches d
+		                 WHERE d.contact_point_id = %[1]s AND d.channel = 'whatsapp'
+		                   AND d.attempt_seq >= 2
+		                   AND d.status IN ('queued','reserved','sending','opened','sent')))`,
+		cpID, lineType, RemarketingMinDays)
+}
+
 func buildFilter(f domain.LeadFilters) (string, []any) {
 	var clauses []string
 	var args []any
@@ -99,6 +125,9 @@ func buildFilter(f domain.LeadFilters) (string, []any) {
 		clauses = append(clauses, "is_suppressed")
 	case "failed":
 		clauses = append(clauses, "has_error")
+	case "remarketing":
+		clauses = append(clauses, "NOT is_suppressed AND "+
+			remarketingPredicate("lead_board.contact_point_id", "lead_board.line_type"))
 	}
 
 	if len(clauses) == 0 {
@@ -233,10 +262,12 @@ func (r *LeadRepo) Counts(ctx context.Context, f domain.LeadFilters) (domain.Lea
 		       COUNT(*) FILTER (WHERE is_suppressed),
 		       COUNT(*) FILTER (WHERE contact_point_id IS NULL),
 		       COUNT(*) FILTER (WHERE website_status = 'no_website'),
-		       COUNT(*) FILTER (WHERE has_error)
+		       COUNT(*) FILTER (WHERE has_error),
+		       COUNT(*) FILTER (WHERE NOT is_suppressed AND `+
+    remarketingPredicate("lead_board.contact_point_id", "lead_board.line_type")+`)
 		  FROM lead_board WHERE %s`, where), args...).
 		Scan(&c.Total, &c.Available, &c.Contacted, &c.Replied,
-			&c.Suppressed, &c.NoPhone, &c.NoWebsite, &c.Failed)
+			&c.Suppressed, &c.NoPhone, &c.NoWebsite, &c.Failed, &c.Remarketing)
 	if err != nil {
 		return c, TranslateError(err)
 	}

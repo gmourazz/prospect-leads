@@ -27,6 +27,9 @@ func (a *API) enqueueWhatsApp(w http.ResponseWriter, r *http.Request) {
 		// accepted so a cached frontend keeps working during a deploy.
 		TemplateVersionIDs []string `json:"template_version_ids"`
 		TemplateVersionID  string   `json:"template_version_id"`
+		// Remarketing sends the second message to leads that already got the
+		// first and never answered, instead of a first contact.
+		Remarketing bool `json:"remarketing"`
 	}
 	if err := decode(r, &body); err != nil {
 		writeError(w, r, err)
@@ -55,7 +58,7 @@ func (a *API) enqueueWhatsApp(w http.ResponseWriter, r *http.Request) {
 		leadIDs = append(leadIDs, id)
 	}
 
-	result, err := a.WhatsApp.Enqueue(r.Context(), leadIDs, versionIDs)
+	result, err := a.WhatsApp.Enqueue(r.Context(), leadIDs, versionIDs, body.Remarketing)
 	if err != nil {
 		writeError(w, r, err)
 		return

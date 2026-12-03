@@ -255,6 +255,66 @@ func (r *WhatsAppRepo) Enqueue(ctx context.Context, leadIDs []uuid.UUID, templat
 	return out, reasons.Err()
 }
 
+// EnqueueRemarketing queues the second WhatsApp message (attempt 2) for
+// businesses that got the first one and stayed silent. The database insists
+// that any attempt after the first carries a recontact approval, so one is
+// minted per lead and consumed in the same statement: the decision was made
+// by the person who picked the leads, there is nothing left to wait for.
+//
+// Eligibility is remarketingPredicate, re-checked here rather than trusted
+// from the screen — the list may be minutes old, and a business that replied
+// in the meantime must not get a promotion.
+func (r *WhatsAppRepo) EnqueueRemarketing(ctx context.Context, leadIDs []uuid.UUID, templateVersionIDs []uuid.UUID) (EnqueueResult, error) {
+	out := EnqueueResult{Skipped: map[string]int{}}
+
+	rows, err := r.DB(ctx).Query(ctx, `
+		WITH picked AS (
+		SELECT cp.id AS contact_point_id, l.id AS lead_id, l.company_id,
+		       row_number() OVER (ORDER BY array_position($1::uuid[], l.id)) AS n
+		  FROM leads l
+		  JOIN contact_points cp ON cp.id = l.primary_contact_point_id
+		  LEFT JOIN suppressions sup
+		         ON sup.contact_point_id = cp.id AND sup.revoked_at IS NULL
+		 WHERE l.id = ANY($1)
+		   AND l.deleted_at IS NULL
+		   AND sup.id IS NULL
+		   AND `+remarketingPredicate("cp.id", "cp.line_type")+`
+		), approvals AS (
+		INSERT INTO recontact_approvals (contact_point_id, reason, expires_at, consumed_at)
+		SELECT contact_point_id, 'remarketing', now(), now() FROM picked
+		RETURNING id, contact_point_id
+		)
+		INSERT INTO message_dispatches
+			(contact_point_id, lead_id, company_id, template_version_id,
+			 attempt_seq, recontact_approval_id, status, channel, provider, created_at)
+		SELECT p.contact_point_id, p.lead_id, p.company_id,
+		       ($2::uuid[])[((p.n - 1) % cardinality($2::uuid[])) + 1],
+		       2, a.id, 'queued', 'whatsapp', 'baileys',
+		       now() + p.n * interval '1 millisecond'
+		  FROM picked p
+		  JOIN approvals a ON a.contact_point_id = p.contact_point_id
+		ON CONFLICT DO NOTHING
+		RETURNING lead_id`, leadIDs, templateVersionIDs)
+	if err != nil {
+		return out, TranslateError(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var leadID uuid.UUID
+		if err := rows.Scan(&leadID); err != nil {
+			return out, TranslateError(err)
+		}
+		out.Queued++
+	}
+	if err := rows.Err(); err != nil {
+		return out, TranslateError(err)
+	}
+	if left := len(leadIDs) - out.Queued; left > 0 {
+		out.Skipped["fora_do_remarketing"] = left
+	}
+	return out, nil
+}
+
 type QueueCounts struct {
 	Queued    int `json:"queued"`
 	Sending   int `json:"sending"`

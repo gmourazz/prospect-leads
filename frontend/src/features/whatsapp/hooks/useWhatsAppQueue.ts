@@ -20,8 +20,15 @@ export function useWhatsAppQueue(range?: { from?: string; to?: string }) {
 export function useEnqueueWhatsApp() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ leadIds, templateVersionIds }: { leadIds: string[]; templateVersionIds: string[] }) =>
-      whatsappApi.enqueue(leadIds, templateVersionIds),
+    mutationFn: ({
+      leadIds,
+      templateVersionIds,
+      remarketing,
+    }: {
+      leadIds: string[]
+      templateVersionIds: string[]
+      remarketing?: boolean
+    }) => whatsappApi.enqueue(leadIds, templateVersionIds, remarketing),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: KEY })
       queryClient.invalidateQueries({ queryKey: ['leads'] })

@@ -66,6 +66,8 @@ export interface LeadCounts {
   no_phone: number
   no_website: number
   failed: number
+  /** Receberam o WhatsApp há 3+ dias e nunca responderam. */
+  remarketing: number
 }
 
 export interface LeadFilters {

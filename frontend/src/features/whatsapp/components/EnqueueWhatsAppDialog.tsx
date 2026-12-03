@@ -24,15 +24,21 @@ import type { Lead } from '@/types/domain'
  *
  * Dá para escolher um segundo template: os leads se revezam (A, B, A, B…),
  * então metade recebe cada texto e duas mensagens seguidas nunca são iguais.
+ *
+ * Em modo remarketing a mensagem é a segunda para quem já recebeu a primeira e
+ * não respondeu: só aparecem templates com o momento "Remarketing", e o
+ * backend reconfere quem ainda é elegível na hora de enfileirar.
  */
 export function EnqueueWhatsAppDialog({
   leads,
   open,
   onOpenChange,
+  remarketing = false,
 }: {
   leads: Lead[]
   open: boolean
   onOpenChange: (open: boolean) => void
+  remarketing?: boolean
 }) {
   const { data: templates } = useTemplates()
   const { data: queue } = useWhatsAppQueue()
@@ -40,7 +46,10 @@ export function EnqueueWhatsAppDialog({
   const [templateId, setTemplateId] = useState('')
   const [alternateId, setAlternateId] = useState(NONE)
 
-  const list = (templates?.data ?? []).filter((t) => t.channel === 'whatsapp' && t.is_active)
+  const wantedPurpose = remarketing ? 'remarketing' : 'first_contact'
+  const list = (templates?.data ?? []).filter(
+    (t) => t.channel === 'whatsapp' && t.is_active && t.purpose === wantedPurpose,
+  )
   const selected = list.find((t) => t.id === templateId)
   const alternate = alternateId === NONE ? undefined : list.find((t) => t.id === alternateId)
   const rules = queue?.rules
@@ -62,7 +71,7 @@ export function EnqueueWhatsAppDialog({
   function handleConfirm() {
     if (!selected?.version_id) return
     enqueue.mutate(
-      { leadIds: leads.map((l) => l.id), templateVersionIds: versionIds },
+      { leadIds: leads.map((l) => l.id), templateVersionIds: versionIds, remarketing },
       {
         onSuccess: () => {
           setTemplateId('')
@@ -77,18 +86,23 @@ export function EnqueueWhatsAppDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Enviar automático · {leads.length} lead(s)</DialogTitle>
+          <DialogTitle>
+            {remarketing ? 'Remarketing' : 'Enviar automático'} · {leads.length} lead(s)
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 px-6 pb-2">
           <p className="text-[12.5px] text-muted-foreground">
-            As mensagens entram numa fila e saem sozinhas pelo bridge do WhatsApp rodando na sua
-            máquina. Você não precisa ficar na tela — mas o bridge precisa estar aberto.
+            {remarketing
+              ? 'Segunda mensagem para quem já recebeu o WhatsApp e não respondeu. Quem respondeu, pediu para não ser contatado ou já está nessa etapa fica de fora automaticamente.'
+              : 'As mensagens entram numa fila e saem sozinhas pelo bridge do WhatsApp. Você não precisa ficar na tela.'}
           </p>
 
           {list.length === 0 ? (
             <p className="rounded-md border border-dashed border-border p-3 text-[12.5px] text-muted-foreground">
-              Nenhum template marcado como canal WhatsApp ainda. Crie um em Templates.
+              {remarketing
+                ? 'Nenhum template de WhatsApp com o momento "Remarketing" ainda. Crie um em Templates.'
+                : 'Nenhum template de WhatsApp para primeiro contato ainda. Crie um em Templates.'}
             </p>
           ) : (
             <div className="space-y-3">

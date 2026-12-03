@@ -118,6 +118,8 @@ type LeadCounts struct {
 	NoPhone    int `json:"no_phone"`
 	NoWebsite  int `json:"no_website"`
 	Failed     int `json:"failed"`
+	// Remarketing: got our WhatsApp message 3+ days ago and never answered.
+	Remarketing int `json:"remarketing"`
 }
 
 // LeadFilters mirrors the query string of GET /leads.

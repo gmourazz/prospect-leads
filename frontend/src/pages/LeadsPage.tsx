@@ -230,6 +230,7 @@ export function LeadsPage() {
         open={enqueueOpen}
         onOpenChange={setEnqueueOpen}
         leads={enqueueLeads}
+        remarketing={filters.contact_state === 'remarketing'}
       />
     </div>
   )
