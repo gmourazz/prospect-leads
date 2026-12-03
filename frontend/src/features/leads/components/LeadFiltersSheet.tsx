@@ -45,14 +45,18 @@ const WHATSAPP_OPTIONS = [
   { value: 'unknown', label: 'Não verificado', icon: MessageCircleQuestion },
 ] as const
 
-// "Em espera" approximates a contact that was messaged but hasn't cleared
-// the recontact cooldown yet — the backend only tracks discrete states
-// (never/contacted/replied/suppressed/available), so "contacted" is the
-// closest existing bucket for "waiting."
+// Este campo e os atalhos de cima (QuickFilters) gravam o mesmo parâmetro,
+// contact_state. Toda opção dos atalhos precisa existir aqui, senão o seletor
+// fica em branco quando um deles está ativo. "Já contatados" é o mais próximo
+// de "em espera" que o backend sabe distinguir.
 const WINDOW_OPTIONS = [
   { value: 'all', label: 'Todas' },
   { value: 'available', label: 'Disponível', icon: Check },
-  { value: 'contacted', label: 'Em espera', icon: Timer },
+  { value: 'never', label: 'Não contatados' },
+  { value: 'contacted', label: 'Já contatados (em espera)', icon: Timer },
+  { value: 'replied', label: 'Responderam' },
+  { value: 'failed', label: 'Falharam' },
+  { value: 'suppressed', label: 'Bloqueados' },
 ] as const
 
 export function LeadFiltersSheet({
